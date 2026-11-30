@@ -1,5 +1,8 @@
-# Android-App (Trusted Web Activity, mobil/android/): Debug-APK bauen, nur bei Tags android-v*.
-# Ergebnis als Artefakt des Laufs (kein Release, keine Play-Store-Veröffentlichung). Siehe docs/MOBIL.md.
+# Android-App (Trusted Web Activity, mobil/android/): bei Tags android-v* bzw. von Hand.
+# Immer: Debug-APK. Mit den Secrets ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORT, ANDROID_KEY_ALIAS,
+# ANDROID_KEY_PASSWORT zusätzlich ein mit dem Upload-Schlüssel signiertes Release (AAB für die Play Console + APK)
+# samt SHA-256-Fingerabdruck im Job-Summary. Ergebnisse nur als Artefakte des Laufs: kein GitHub-Release,
+# kein Upload in den Play Store. Siehe docs/MOBIL.md.
 name: Android
 on:
   workflow_dispatch:        # manuell (Build-Probe, ohne Tag/Release)
@@ -18,12 +21,21 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: android-actions/setup-android@v3
         with: { packages: 'platforms;android-36 build-tools;36.0.0' }
-      - name: Version aus dem Tag prüfen
-        if: startsWith(github.ref, 'refs/tags/')   # bei manueller Build-Probe ohne Tag überspringen
+      - name: Version prüfen (versionCode aus versionName, Tag == versionName)
+        id: version
         run: |
-          tag="${GITHUB_REF_NAME#android-v}"
-          ver="$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle)"
-          [ "$tag" = "$ver" ] || { echo "Tag $tag passt nicht zu versionName $ver"; exit 1; }
+          ver="$(sed -n 's/^ *versionName "\(.*\)".*/\1/p' app/build.gradle)"
+          code="$(sed -n 's/^ *versionCode \([0-9][0-9]*\).*/\1/p' app/build.gradle)"
+          echo "versionName $ver, versionCode $code"
+          echo "$ver" | grep -Eq '^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$' || { echo "::error::versionName $ver: erwartet X.Y.Z mit Y, Z < 100"; exit 1; }
+          soll=$(echo "$ver" | awk -F. '{ print $1*10000 + $2*100 + $3 }')
+          [ "$code" = "$soll" ] || { echo "::error::versionCode $code passt nicht zu versionName $ver (erwartet $soll)"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = tag ]; then   # bei manueller Build-Probe ohne Tag entfällt der Vergleich
+            tag="${GITHUB_REF_NAME#android-v}"
+            [ "$tag" = "$ver" ] || { echo "::error::Tag $tag passt nicht zu versionName $ver"; exit 1; }
+          fi
+          echo "name=$ver" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
       - name: Gradle-Wrapper prüfen
         uses: gradle/actions/wrapper-validation@v4
       - name: Debug-APK bauen
@@ -34,3 +46,82 @@ jobs:
           path: mobil/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      # ---- Release (nur mit allen vier Signatur-Secrets) ----
+      - name: Signatur-Secrets vorhanden?
+        id: signatur
+        env:
+          B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          STORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORT }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORT }}
+        run: |
+          if [ -n "$B64" ] && [ -n "$STORE_PW" ] && [ -n "$ALIAS" ] && [ -n "$KEY_PW" ]; then
+            echo "da=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Signatur-Secrets fehlen (ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORT, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORT) – Release-Build übersprungen, nur Debug-APK."
+            echo "da=0" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Keystore aus Secret entpacken
+        if: steps.signatur.outputs.da == '1'
+        env:
+          B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          umask 077
+          printf '%s' "$B64" | base64 -d > "$RUNNER_TEMP/agora-upload.jks"
+          [ -s "$RUNNER_TEMP/agora-upload.jks" ] || { echo "::error::ANDROID_KEYSTORE_B64 ergibt eine leere Datei"; exit 1; }
+      - name: Release bauen (AAB + APK, signiert)
+        if: steps.signatur.outputs.da == '1'
+        env:
+          AGORA_KEYSTORE: ${{ runner.temp }}/agora-upload.jks
+          AGORA_KEYSTORE_PASSWORT: ${{ secrets.ANDROID_KEYSTORE_PASSWORT }}
+          AGORA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          AGORA_KEY_PASSWORT: ${{ secrets.ANDROID_KEY_PASSWORT }}
+        run: ./gradlew --no-daemon bundleRelease assembleRelease
+      - name: Signatur prüfen, Fingerabdruck ins Job-Summary
+        if: steps.signatur.outputs.da == '1'
+        env:
+          AGORA_KEYSTORE: ${{ runner.temp }}/agora-upload.jks
+          AGORA_KEYSTORE_PASSWORT: ${{ secrets.ANDROID_KEYSTORE_PASSWORT }}
+          AGORA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          VER: ${{ steps.version.outputs.name }}
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          aab=app/build/outputs/bundle/release/app-release.aab
+          apk=app/build/outputs/apk/release/app-release.apk
+          if [ ! -s "$aab" ] || [ ! -s "$apk" ]; then echo "::error::app-release.aab/.apk fehlt"; ls -R app/build/outputs; exit 1; fi
+          # Fingerabdruck des Upload-Zertifikats (Passwort nur über die Umgebung, nicht auf der Kommandozeile)
+          fp="$(keytool -list -v -keystore "$AGORA_KEYSTORE" -storepass:env AGORA_KEYSTORE_PASSWORT -alias "$AGORA_KEY_ALIAS" \
+                | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -n1)"
+          echo "$fp" | grep -Eq '^([0-9A-F]{2}:){31}[0-9A-F]{2}$' || { echo "::error::Fingerabdruck nicht lesbar"; exit 1; }
+          # APK: Signatur gültig und mit genau diesem Zertifikat?
+          apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/apk-certs.txt"
+          apk_fp="$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-certs.txt" | head -n1 | tr 'a-f' 'A-F')"
+          [ "$apk_fp" = "$(echo "$fp" | tr -d ':')" ] || { echo "::error::APK ist nicht mit dem Upload-Schlüssel signiert"; exit 1; }
+          # AAB: JAR-Signatur prüfen
+          jarsigner -verify "$aab" | grep -q 'jar verified' || { echo "::error::AAB-Signatur ungültig"; exit 1; }
+          {
+            echo "## Android-Release $VER (versionCode $CODE)"
+            echo
+            echo "Signiert mit dem Upload-Schlüssel. SHA-256 des Zertifikats (für \`AGORA_ANDROID_SHA256\`, zusammen mit dem"
+            echo "Fingerabdruck der Play-App-Signatur aus der Play Console → *Testen und veröffentlichen → App-Integrität*):"
+            echo
+            echo '```'
+            echo "$fp"
+            echo '```'
+            echo
+            echo "Artefakt **agora-android-release-$VER**: \`app-release.aab\` (Play Console) und \`app-release.apk\` (direkt installierbar)."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: steps.signatur.outputs.da == '1'
+        with:
+          name: agora-android-release-${{ steps.version.outputs.name }}
+          path: |
+            mobil/android/app/build/outputs/bundle/release/app-release.aab
+            mobil/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 90
+      - name: Keystore löschen
+        if: always()
+        run: rm -f "$RUNNER_TEMP/agora-upload.jks"

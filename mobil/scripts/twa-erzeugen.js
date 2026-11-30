@@ -13,6 +13,56 @@ const ZIEL = path.resolve(process.argv[2] || 'mobil/android');
 const WEB = JSON.parse(fs.readFileSync(path.resolve(process.argv[3] || 'web/public/manifest.webmanifest'), 'utf8'));
 const seite = (p) => `https://${HOST}${p}`;
 
+// Version: AGORA_ANDROID_VERSION oder die aus dem bestehenden mobil/android/twa-manifest.json (sonst 1.0.0).
+// versionCode wird immer daraus abgeleitet: Major·10000 + Minor·100 + Patch (Minor/Patch < 100) – steigt mit jeder Version,
+// der Workflow prüft Tag == versionName und versionCode == Formel (docs/MOBIL.md, „Versionen“).
+function bisherigeVersion() {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'android', 'twa-manifest.json'), 'utf8')).appVersionName;
+  } catch { return null; }
+}
+const VERSION = process.env.AGORA_ANDROID_VERSION || bisherigeVersion() || '1.0.0';
+function versionCode(v) {
+  const t = /^(\d+)\.(\d+)\.(\d+)$/.exec(v);
+  if (!t || +t[2] > 99 || +t[3] > 99) throw new Error(`Version ${v}: erwartet X.Y.Z mit Y, Z < 100`);
+  return +t[1] * 10000 + +t[2] * 100 + +t[3];
+}
+
+// Release-Signatur aus Umgebungsvariablen in app/build.gradle einsetzen (Bubblewrap kennt nur eine Keystore-Datei).
+const SIGNATUR_ALT = `    buildTypes {
+        release {
+            minifyEnabled true
+        }
+    }`;
+const SIGNATUR_NEU = `    // agora: Release-Signatur (Upload-Schlüssel) nur aus Umgebungsvariablen, nie aus Dateien im Repo.
+    // AGORA_KEYSTORE (Pfad), AGORA_KEYSTORE_PASSWORT, AGORA_KEY_ALIAS, AGORA_KEY_PASSWORT – gesetzt vom Workflow
+    // .github/workflows/android.yml aus den GitHub-Secrets. Ohne AGORA_KEYSTORE: Debug-Build wie immer, Release unsigniert.
+    signingConfigs {
+        if (System.getenv('AGORA_KEYSTORE')) {
+            release {
+                storeFile file(System.getenv('AGORA_KEYSTORE'))
+                storePassword System.getenv('AGORA_KEYSTORE_PASSWORT')
+                keyAlias System.getenv('AGORA_KEY_ALIAS')
+                keyPassword System.getenv('AGORA_KEY_PASSWORT')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            if (System.getenv('AGORA_KEYSTORE')) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }`;
+function gradleAnpassen(datei) {
+  let s = fs.readFileSync(datei, 'utf8');
+  if (s.split(SIGNATUR_ALT).length !== 2) throw new Error('build.gradle: buildTypes-Block nicht gefunden (Bubblewrap-Vorlage geändert?)');
+  s = s.replace(SIGNATUR_ALT, SIGNATUR_NEU);
+  s = s.replace(/^( *versionCode \d+)$/m, '$1   // agora: = Major·10000 + Minor·100 + Patch aus versionName (prüft der Workflow)');
+  fs.writeFileSync(datei, s);
+}
+
 function manifest(iconBasis) {
   const m = new TwaManifest({
     packageId: PAKET,
@@ -30,8 +80,8 @@ function manifest(iconBasis) {
     maskableIconUrl: `${iconBasis}/icons/icon-maskable-512.png`,
     splashScreenFadeOutDuration: 300,
     signingKey: { path: './android.keystore', alias: 'agora' },
-    appVersionCode: 1,
-    appVersion: '1.0.0',
+    appVersionCode: versionCode(VERSION),
+    appVersion: VERSION,
     shortcuts: WEB.shortcuts.map((s) => ({ name: s.name, shortName: s.short_name, url: seite(s.url), chosenIconUrl: `${iconBasis}${s.icons[0].src}` })),
     generatorApp: 'agora/mobil/scripts/twa-erzeugen.js (@bubblewrap/core 1.27.0)',
     webManifestUrl: seite('/manifest.webmanifest'),
@@ -54,6 +104,7 @@ function manifest(iconBasis) {
   fs.mkdirSync(ZIEL, { recursive: true });
   const log = new ConsoleLog('twa');
   await new TwaGenerator().createTwaProject(ZIEL, manifest(ICONS_VON), log);
+  gradleAnpassen(path.join(ZIEL, 'app', 'build.gradle'));
   // twa-manifest.json mit den öffentlichen Adressen (für spätere `bubblewrap update`)
   await manifest(`https://${HOST}`).saveToFile(path.join(ZIEL, 'twa-manifest.json'));
   console.log('fertig:', ZIEL);

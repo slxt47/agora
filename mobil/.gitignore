@@ -6,3 +6,10 @@ android/app/build/
 android/local.properties
 *.keystore
 *.jks
+# Signatur-Schlüssel nie ins Repo (liegen in ~/geheim/agora-android/, siehe scripts/schluessel-erzeugen.sh)
+*.jks.b64
+*.p12
+*.pem
+passwoerter.env
+schluessel/
+geheim/

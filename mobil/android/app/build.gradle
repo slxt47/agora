@@ -57,7 +57,7 @@ android {
         applicationId "dev.slxt.agora.twa"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 1
+        versionCode 10000   // agora: = Major·10000 + Minor·100 + Patch aus versionName (prüft der Workflow)
         versionName "1.0.0"
 
         // The name for the application
@@ -150,9 +150,25 @@ android {
 
         
     }
+    // agora: Release-Signatur (Upload-Schlüssel) nur aus Umgebungsvariablen, nie aus Dateien im Repo.
+    // AGORA_KEYSTORE (Pfad), AGORA_KEYSTORE_PASSWORT, AGORA_KEY_ALIAS, AGORA_KEY_PASSWORT – gesetzt vom Workflow
+    // .github/workflows/android.yml aus den GitHub-Secrets. Ohne AGORA_KEYSTORE: Debug-Build wie immer, Release unsigniert.
+    signingConfigs {
+        if (System.getenv('AGORA_KEYSTORE')) {
+            release {
+                storeFile file(System.getenv('AGORA_KEYSTORE'))
+                storePassword System.getenv('AGORA_KEYSTORE_PASSWORT')
+                keyAlias System.getenv('AGORA_KEY_ALIAS')
+                keyPassword System.getenv('AGORA_KEY_PASSWORT')
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
+            if (System.getenv('AGORA_KEYSTORE')) {
+                signingConfig signingConfigs.release
+            }
         }
     }
     compileOptions {

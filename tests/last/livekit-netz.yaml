@@ -2,7 +2,7 @@
 # (10.250.77.0/28), LiveKit auf 10.250.77.10, Medien UDP 7712 / TCP 7711 nur in diesem Netz. Nicht für den Betrieb.
 port: 7710
 rtc:
-  tcp_port: 7711
+  tcp_port: 0             # kein TCP-Rückfall im Test: LiveKit bindet TCP sonst auf alle Adressen (Port-Wache)
   udp_port: 7712
   node_ip: 10.250.77.10
   use_external_ip: false

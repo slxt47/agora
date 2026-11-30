@@ -6,7 +6,7 @@ bind_addresses: ["127.0.0.1"]
 prometheus:
   port: 7863
 rtc:
-  tcp_port: 7861
+  tcp_port: 0             # kein TCP-Rückfall im Test: LiveKit bindet TCP sonst auf alle Adressen (Port-Wache)
   udp_port: 7862
   node_ip: 127.0.0.1            # in Produktion: NODE_IP = öffentliche IP dieses Servers
   use_external_ip: false

@@ -15,7 +15,7 @@ export LK_CONFIG="/tmp/agora-livekit-barriere-$APP_PORT.yaml"
 if [ ! -f axe/node_modules/axe-core/axe.min.js ]; then
   docker run --rm -v "$PWD/axe:/x" -w /x node:22.23.5-alpine sh -c "npm ci --ignore-scripts --no-audit --no-fund >/dev/null 2>&1; s=\$?; chown -R $(id -u):$(id -g) /x; exit \$s"
 fi
-sed -e "s/^port: 7980/port: $LK_PORT/; s/tcp_port: 7981/tcp_port: $((LK_PORT+1))/; s/udp_port: 7982/udp_port: $((LK_PORT+2))/" livekit-test.yaml > "$LK_CONFIG"
+sed -e "s/^port: 7980/port: $LK_PORT/; s/s/udp_port: 7982/udp_port: $((LK_PORT+2))/" livekit-test.yaml > "$LK_CONFIG"
 chmod 644 "$LK_CONFIG"
 mkdir -p bilder
 docker compose -f docker-compose.test.yml up -d --build

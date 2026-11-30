@@ -2,7 +2,7 @@
 port: 7760
 bind_addresses: ["127.0.0.1"]
 rtc:
-  tcp_port: 7761
+  tcp_port: 0             # kein TCP-Rückfall im Test: LiveKit bindet TCP sonst auf alle Adressen (Port-Wache)
   udp_port: 7762
   node_ip: 127.0.0.1
   use_external_ip: false

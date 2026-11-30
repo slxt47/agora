@@ -22,8 +22,8 @@ jobs:
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'      # unsigniert: keine Zertifikate suchen
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
       - name: Abhängigkeiten
         run: npm ci --no-audit --no-fund
@@ -38,7 +38,7 @@ jobs:
           [ "$tag" = "$ver" ] || { echo "Tag $tag passt nicht zu package.json $ver"; exit 1; }
       - name: Bauen
         run: npm run bauen:${{ matrix.ziel }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: agora-desktop-${{ matrix.ziel }}
           path: |

@@ -787,7 +787,8 @@ export class Meeting {
   }
 
   taste(e) {
-    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || !this.room) return;
+    // nach dem Ende (Ende-Ansicht) keine Kürzel mehr – sonst schaltete „M“ das Mikro eines getrennten Raums wieder an
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || !this.room || this.beendet) return;
     const ziel = e.target;
     if (ziel.closest?.('input, textarea, select, [contenteditable="true"], dialog[open]')) { if (e.key === 'Escape' && ziel.closest('#seitenleiste')) this.leisteSchliessen(); return; }
     if (!e.repeat && this.tastenAktion(e.key.toLowerCase())) e.preventDefault();

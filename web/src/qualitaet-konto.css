@@ -1,5 +1,6 @@
 /* Agora – Konto: Qualität vergangener Meetings (Sterne-Schnitt, Verbindungswerte je Meeting). */
-.qualitaet-marke { display: inline-flex; align-items: center; gap: 6px; }
+.qualitaet-marke { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.qualitaet-marke > span { white-space: nowrap; }   /* „Noch keine Bewertung“ / „· 2 ms, 0 % Verlust“ als Ganzes umbrechen, nicht als zwei Spalten */
 .qualitaet-marke .stern { color: #ffc94d; }
 .qualitaet-tabelle { width: 100%; border-collapse: collapse; font-size: .875rem; }
 .qualitaet-tabelle th, .qualitaet-tabelle td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }

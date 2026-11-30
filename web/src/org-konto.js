@@ -230,7 +230,7 @@ function raumEintrag(o, raum, vergangen) {
     h('a', { class: 'btn primary klein', href: `/r/${raum.code}` }, raum.ist_host ? t('konto.starten') : t('org.teilnehmen')),
     knopf(t('konto.linkKopieren'), { klasse: 'btn klein', symbol: 'kopie', onclick: () => kopieren(raum.link, t('konto.linkKopiert')) }));
   if (raum.ist_host) {
-    aktionen.append(
+    aktionen.append(...[      // append(null) schriebe „null“ als Text
       knopf(t('konto.einladen'), { klasse: 'btn klein', symbol: 'mail', onclick: () => dispatchEvent(new CustomEvent('agora:org-einladen', { detail: { raum } })) }),
       raum.geplant ? knopf(t('konto.bearbeiten'), { klasse: 'btn klein', symbol: 'stift',
         onclick: () => dispatchEvent(new CustomEvent('agora:org-planen', { detail: { raum, danach: () => raeumeLaden(o) } })) }) : null,
@@ -238,7 +238,7 @@ function raumEintrag(o, raum, vergangen) {
         const el = ev.currentTarget;
         if (!await bestaetigen(t('konto.loeschenTitel'), t('konto.loeschenText', { titel: raum.titel || raum.code }), { ja: t('konto.loeschen'), gefahr: true })) return;
         beschaeftigt(el, async () => { await api(`/api/raeume/${raum.code}`, { methode: 'DELETE' }); toast(t('konto.geloescht'), 'ok'); raeumeLaden(o); });
-      } }));
+      } })].filter(Boolean));
   }
   return h('li', { 'data-org-raum': raum.code },
     h('div', { class: 'kopf' }, h('div', { class: 'symbol', html: icon(raum.geplant ? 'kalender' : 'video') }),

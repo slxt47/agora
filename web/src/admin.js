@@ -83,9 +83,9 @@ async function kontenLaden(seite = kontenSeite) {
 }
 
 function seiten(box, seite, weitere, laden) {
-  box.replaceChildren(
+  box.replaceChildren(...[      // replaceChildren/append(null) schriebe „null“ als Text
     seite > 0 ? knopf(t('admin.zurueck'), { klasse: 'btn klein', symbol: 'pfeilLinks', onclick: () => laden(seite - 1) }) : null,
-    weitere ? knopf(t('admin.weiter'), { klasse: 'btn klein', symbol: 'pfeilRechts', onclick: () => laden(seite + 1) }) : null);
+    weitere ? knopf(t('admin.weiter'), { klasse: 'btn klein', symbol: 'pfeilRechts', onclick: () => laden(seite + 1) }) : null].filter(Boolean));
 }
 
 function kontoEintrag(b) {
@@ -98,11 +98,11 @@ function kontoEintrag(b) {
     t('admin.raeumeN', { n: b.raeume }), groesseText(b.aufnahmen_belegt)];
   const aktionen = h('div', { class: 'aktionen' });
   if (!b.admin) {
-    aktionen.append(
+    aktionen.append(...[
       knopf(b.gesperrt ? t('admin.entsperren') : t('admin.sperren'), { klasse: 'btn klein' + (b.gesperrt ? '' : ' gefahr'), symbol: b.gesperrt ? 'schlossOffen' : 'schloss',
         dataset: { aktion: 'sperren' }, onclick: () => sperren(b) }),
       b.zwei_faktor ? knopf(t('admin.zweiFaktorZurueck'), { klasse: 'btn klein', onclick: () => zweiFaktorZurueck(b) }) : null,
-      knopf(t('admin.loeschen'), { klasse: 'btn klein gefahr', symbol: 'muell', onclick: () => kontoLoeschen(b) }));
+      knopf(t('admin.loeschen'), { klasse: 'btn klein gefahr', symbol: 'muell', onclick: () => kontoLoeschen(b) })].filter(Boolean));
   }
   return h('li', { dataset: { konto: b.id } },
     h('div', { class: 'kopf' }, h('div', { class: 'text' },

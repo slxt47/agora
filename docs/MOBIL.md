@@ -39,29 +39,111 @@ AGORA_ANDROID_SHA256=AB:CD:…:EF          # SHA-256 des Signatur-Zertifikats, m
 AGORA_ANDROID_PAKET=dev.slxt.agora.twa   # optional, das ist die Vorgabe
 ```
 
-Fingerabdruck: `keytool -list -v -keystore android.keystore -alias agora` (Zeile „SHA256“) bzw. in der Play Console
-unter „App-Integrität“. Ungültige Werte → 404 und ein Hinweis im Log. Prüfen: `curl https://agora.slxt.dev/.well-known/assetlinks.json`
+Fingerabdrücke: Upload-Schlüssel in `~/geheim/agora-android/fingerabdruck.txt` (auch im Job-Summary des Release-Laufs),
+Play-App-Signatur in der Play Console unter „App-Integrität“. Ungültige Werte → 404 und ein Hinweis im Log. Prüfen: `curl https://agora.slxt.dev/.well-known/assetlinks.json`
 und Googles [Statement List Tester](https://developers.google.com/digital-asset-links/tools/generator).
 
 ### Bauen
 
-GitHub Actions (`.github/workflows/android.yml`) baut bei einem Tag `android-v<versionName>` ein **Debug-APK**
-(`./gradlew assembleDebug`, JDK 17, Android SDK 36) und legt es als Artefakt ab. Kein Release, kein Play Store.
-Ein Debug-APK ist mit dem Debug-Schlüssel des Laufs signiert – dessen Fingerabdruck steht nicht in `assetlinks.json`,
-also zeigt es die Adressleiste (zum Ausprobieren reicht das).
+GitHub Actions (`.github/workflows/android.yml`) baut bei einem Tag `android-v<versionName>` (oder von Hand über
+„Run workflow“):
+
+- immer ein **Debug-APK** (`./gradlew assembleDebug`, JDK 17, Android SDK 36), Artefakt `agora-android-debug`. Es ist
+  mit dem Debug-Schlüssel des Laufs signiert – dessen Fingerabdruck steht nicht in `assetlinks.json`, also zeigt es die
+  Adressleiste (zum Ausprobieren reicht das);
+- mit den vier Signatur-Secrets zusätzlich ein **Release**: `bundleRelease` (AAB für die Play Console) und
+  `assembleRelease` (APK zum direkten Installieren), signiert mit dem Upload-Schlüssel. Der Workflow prüft die Signatur
+  (APK mit `apksigner`, AAB mit `jarsigner`), schreibt den SHA-256-Fingerabdruck ins **Job-Summary** und legt beides als
+  Artefakt `agora-android-release-<version>` ab (90 Tage). Fehlen Secrets, steht im Lauf ein Hinweis
+  (`::notice::`) und nur das Debug-APK entsteht.
+
+Kein GitHub-Release, kein Upload in den Play Store – das Hochladen macht Florian von Hand.
+
+| Secret | Inhalt |
+|---|---|
+| `ANDROID_KEYSTORE_B64` | Keystore (`upload.jks`) als Base64 |
+| `ANDROID_KEYSTORE_PASSWORT` | Passwort des Keystores |
+| `ANDROID_KEY_ALIAS` | Alias des Schlüssels (`agora`) |
+| `ANDROID_KEY_PASSWORT` | Passwort des Schlüssels (bei PKCS12 = Keystore-Passwort) |
+
+Im Workflow landet der Keystore nur in `$RUNNER_TEMP` (am Ende gelöscht); `app/build.gradle` liest ihn über
+`AGORA_KEYSTORE`, `AGORA_KEYSTORE_PASSWORT`, `AGORA_KEY_ALIAS`, `AGORA_KEY_PASSWORT` (`signingConfigs.release`, nur wenn
+`AGORA_KEYSTORE` gesetzt ist). `twa-erzeugen.js` setzt diesen Block beim Neuerzeugen wieder ein. R8 (`minifyEnabled`)
+bleibt wie von Bubblewrap vorgegeben – eine TWA hat kaum eigenen Code.
+
+**Versionen:** `versionName` in `mobil/android/app/build.gradle` (und `appVersionName` in `twa-manifest.json`) ist die
+sichtbare Version, `versionCode` wird daraus berechnet: **Major·10000 + Minor·100 + Patch** (1.0.0 → 10000, 1.2.3 →
+10203; Minor und Patch < 100). So steigt der Code mit jeder Version, wie Google es verlangt. Der Workflow bricht ab,
+wenn `versionCode` nicht zur Formel passt oder der Tag nicht `android-v<versionName>` ist. Neue Version:
+`AGORA_ANDROID_VERSION=1.0.1 ICONS_VON=http://127.0.0.1:8221 sh mobil/scripts/twa-erzeugen.sh` (oder beide Zeilen in
+`build.gradle` und `twa-manifest.json` von Hand ändern), committen, Tag `android-v1.0.1` pushen. Da die Seite selbst
+von agora.slxt.dev kommt, braucht es neue Versionen nur bei Änderungen an der Hülle (Symbole, Farben, Verknüpfungen,
+SDK-Vorgaben von Google).
 
 **Lokal nicht gebaut:** Der Server ist aarch64. Googles Build-Werkzeuge (`aapt2` aus dem Maven-Repo, `build-tools`)
 gibt es für Linux nur als x86_64, und Docker hat hier keine amd64-Emulation (binfmt/QEMU müsste am Host eingerichtet
-werden – das ändert die Kernel-Konfiguration des Servers und wurde deshalb nicht gemacht). Erwartet: ~1–2 GB
-(JDK, SDK, Gradle-Cache), wenige Minuten auf x86_64.
+werden – das ändert die Kernel-Konfiguration des Servers und wurde deshalb nicht gemacht). Die Gradle-Konfiguration
+selbst läuft auch auf aarch64: `./gradlew :app:signingReport` (JDK 17 + SDK-Plattform in Docker) zeigt ohne Variablen
+„release: Config null“ und mit Testschlüssel dessen SHA-256 – so wurde die Signatur-Konfiguration geprüft.
 
-### Für den Play Store (offen, Florian)
+### Store-Eintrag (`mobil/store/`)
 
-1. Upload-Schlüssel erzeugen (`keytool -genkeypair -alias agora -keyalg RSA -keysize 4096 -validity 10000 -keystore android.keystore`),
-   sicher aufbewahren (nicht ins Repo – `mobil/.gitignore`).
-2. Release-Build: `./gradlew bundleRelease` + signieren (oder Signatur-Secrets im Workflow), Play-Konto (25 USD einmalig),
-   Datenschutz-Abschnitt und Store-Eintrag (Screenshots, Beschreibung), Datensicherheits-Formular.
-3. `AGORA_ANDROID_SHA256` mit Upload- **und** Play-App-Signatur-Fingerabdruck setzen.
+Fastlane-Struktur, damit die Texte später auch per `fastlane supply` hochgeladen werden könnten:
+
+```
+mobil/store/metadata/android/<de-DE|en-US>/
+  title.txt (≤ 30)  short_description.txt (≤ 80)  full_description.txt (≤ 4000)
+  changelogs/10000.txt          ← Name = versionCode
+  images/icon.png (512×512)  images/featureGraphic.png (1024×500)  images/phoneScreenshots/1_…7_….png (1080×1920)
+mobil/store/DATENSICHERHEIT.md  ← Antworten für Datensicherheit, Inhaltsbewertung, App-Inhalte (mit Code-Stellen)
+```
+
+Bilder neu erzeugen: `sh mobil/scripts/store-bilder.sh` – startet eine Wegwerf-Testinstanz (wie `tests/e2e/lauf.sh`,
+Ports `APP_PORT=8341 LK_PORT=7950`), fotografiert mit Playwright im Telefonformat (Android-Kennung, ohne
+`getDisplayMedia` wie Chrome auf Android) je Sprache Start, Vorschau, Beitreten mit Ende-zu-Ende-Verschlüsselung,
+Galerie mit vier Personen, Chat, Mehr-Menü und Einstellungen. Die Kamerabilder sind selbst erzeugte Standbilder
+(Hintergrund + Umriss), die Gerätenamen der Attrappe werden nur in der Anzeige durch „Frontkamera“ usw. ersetzt. Die
+Feature-Grafik zeigt Symbol, Name, eine Zeile Text und den Galerie-Screenshot. Nur Grafiken: `TEILE=grafik`.
+
+### Für den Play Store (Florian)
+
+Alles andere ist vorbereitet; diese Schritte gehen nur mit Florians Konten und Geheimnissen.
+
+1. **Upload-Schlüssel erzeugen** (einmalig, auf dem Server):
+   ```sh
+   sh mobil/scripts/schluessel-erzeugen.sh
+   ```
+   Legt `~/geheim/agora-android/` an (Ordner 700, Dateien 600): `upload.jks`, `upload.jks.b64`, `passwoerter.env`,
+   `fingerabdruck.txt`. Passwörter erscheinen nie auf dem Bildschirm. Den Ordner zusätzlich sicher sichern (z. B. als
+   Anhang in Vaultwarden) – nie ins Repo (`mobil/.gitignore` deckt die Dateinamen ab).
+2. **GitHub-Secrets setzen:** die vier `gh secret set …`-Befehle, die das Skript am Ende ausgibt (lesen die Werte aus
+   den Dateien, nichts landet in der Shell-Historie). Prüfen: `gh secret list --repo slxt47/agora`.
+3. **Bauen:** Tag setzen und pushen – `git tag android-v1.0.0 && git push github android-v1.0.0`. Im Lauf unter
+   *Actions → Android* das Artefakt `agora-android-release-1.0.0` laden (enthält `app-release.aab` und
+   `app-release.apk`); im Job-Summary steht der SHA-256 des Upload-Zertifikats (gleich `fingerabdruck.txt`).
+4. **Play Console:** Entwicklerkonto (einmalig 25 USD, Identitätsprüfung), App anlegen (Name „Agora – Videokonferenzen“,
+   Standardsprache Deutsch, App, kostenlos). Bei neuen privaten Entwicklerkonten verlangt Google vor der Produktion einen
+   **geschlossenen Test** (mindestens 12 Testende, 14 Tage) – also zuerst unter *Testen → Geschlossener Test* einen
+   Release anlegen. **Play-App-Signatur** dabei annehmen (Google signiert die ausgelieferte App, der Upload-Schlüssel
+   bleibt bei uns und ließe sich bei Verlust zurücksetzen). `app-release.aab` hochladen, Versionshinweise aus
+   `mobil/store/metadata/android/*/changelogs/10000.txt`.
+5. **Digital Asset Links:** In der Play Console unter *Testen und veröffentlichen → App-Integrität → App-Signatur* den
+   SHA-256 des **App-Signaturschlüssels** (von Google) kopieren. Beide Werte in `app.env`:
+   ```sh
+   AGORA_ANDROID_SHA256=<Play-App-Signatur>,<Upload-Schlüssel aus fingerabdruck.txt>
+   ```
+   App neu starten, prüfen: `curl https://agora.slxt.dev/.well-known/assetlinks.json` und Googles
+   [Statement List Tester](https://developers.google.com/digital-asset-links/tools/generator). Erst dann öffnet die
+   App ohne Adressleiste (gilt für die Play-Version **und** das Release-APK aus dem Artefakt).
+6. **Store-Eintrag:** *Wachsen → Store-Präsenz → Hauptstore-Eintrag*: Texte aus
+   `mobil/store/metadata/android/de-DE/` (Übersetzung en-US hinzufügen und die englischen Dateien nehmen), Symbol,
+   Feature-Grafik und Telefon-Screenshots aus `images/`. Kategorie „Business“ oder „Kommunikation“, Kontakt-E-Mail,
+   Datenschutz https://slxt.org/datenschutz.
+7. **App-Inhalte:** Datensicherheit, Inhaltsbewertung, Zielgruppe, Werbung, App-Zugriff (Testkonto für die Prüfung
+   anlegen) nach [`mobil/store/DATENSICHERHEIT.md`](../mobil/store/DATENSICHERHEIT.md) ausfüllen.
+8. **Datenschutzerklärung** auf slxt.org um die Android-App ergänzen (Abschnitt Agora: App = Hülle um die Web-App,
+   keine eigenen Rechte, Verteilung über Google Play).
+9. Zur Prüfung einreichen; später Updates: Version erhöhen (siehe „Versionen“), Tag pushen, AAB hochladen.
 
 ## iOS: PWA
 

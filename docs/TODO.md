@@ -195,7 +195,7 @@ Legende: `[ ]` offen · `[x]` erledigt · 🔴 kritisch · 🟡 wichtig · 🟢 
 - [x] 🔴 Web-App (Chrome, Firefox, Safari, Edge)
 - [x] 🟡 PWA (installierbar)
 - [x] 🟢 Desktop-App (Electron/Tauri) mit systemweiten Tastenkürzeln — *Electron in `desktop/`, Linux-Pakete lokal gebaut + Smoke-Test; Windows/macOS nur im Workflow, unsigniert (Zertifikate: Florian), siehe [`DESKTOP.md`](DESKTOP.md)*
-- [ ] 🟢 Mobile Apps (iOS/Android oder React Native/Flutter) — *Android: TWA in `mobil/android/`, Debug-APK baut in GitHub Actions (geprüft 27.11.2026); offen: Play-Store-Signatur/-Eintrag und iOS-App (Mac + Apple-Entwicklerkonto, Florian)*
+- [ ] 🟢 Mobile Apps (iOS/Android oder React Native/Flutter) — *Android: TWA in `mobil/android/`, Debug-APK baut in GitHub Actions (geprüft 27.11.2026); Play-Store-Release vorbereitet (30.11.2026): signierter AAB/APK-Build in CI mit Secrets, Schlüssel-Skript, Store-Texte, Screenshots/Grafiken und Datensicherheit in `mobil/store/`. Offen nur noch Florian-Schritte laut [`MOBIL.md`](MOBIL.md) „Für den Play Store“ (Schlüssel erzeugen, Secrets setzen, Tag `android-v1.0.0`, Play Console, `AGORA_ANDROID_SHA256`) sowie iOS-App (Mac + Apple-Entwicklerkonto)*
 - [x] 🟢 Browser-Kompatibilitätsmatrix testen (insbesondere Safari/iOS) — *Chromium, Firefox, WebKit automatisch (`BROWSER=… sh tests/e2e/lauf.sh`, [`BROWSER.md`](BROWSER.md)); echter Safari/iOS-Praxistest (Mac/iPhone) bleibt Handarbeit*
 - [x] 🟢 Einbettbares SDK / iFrame / Widget
 

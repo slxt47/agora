@@ -74,8 +74,8 @@ Videokonferenzen direkt im Browser, ohne Installation. Selbst gehostet, im slxt-
   (Strg/Cmd+Alt+X), Tray oder Ende der Freigabe; Eingaben (Maus, Rad, Tasten) gehen über den LiveKit-Datenkanal (in E2EE
   verschlüsselt) und werden nur von der freigegebenen Person angenommen (`@jitsi/robotjs`, unter Linux auch `xdotool`). Pakete für Linux/Windows/macOS (unsigniert) über GitHub Actions: [`docs/DESKTOP.md`](docs/DESKTOP.md).
 - **App (PWA) und Mobil:**
-  - **Android-App** als Trusted Web Activity (`mobil/android/`, mit Bubblewrap erzeugt; Debug-APK per GitHub Actions bei
-    Tag `android-v*`), Digital Asset Links über `AGORA_ANDROID_SHA256`; iOS über die PWA – siehe [`docs/MOBIL.md`](docs/MOBIL.md)
+  - **Android-App** als Trusted Web Activity (`mobil/android/`, mit Bubblewrap erzeugt; Debug-APK und – mit Signatur-Secrets –
+    signiertes AAB/APK per GitHub Actions bei Tag `android-v*`; Store-Eintrag in `mobil/store/`), Digital Asset Links über `AGORA_ANDROID_SHA256`; iOS über die PWA – siehe [`docs/MOBIL.md`](docs/MOBIL.md)
   - installierbar (Knopf auf der Startseite, auf iPhone/iPad Anleitung „Zum Home-Bildschirm“), Verknüpfungen „Neues Meeting“ und „Beitreten“
   - Service Worker cacht nur App-Hülle und statische Dateien (versioniert; nie `/api`, `/rtc`, Medien oder MediaPipe),
     ohne Netz erscheint „Keine Verbindung“; eine neue Version übernimmt erst nach „Neu laden“ (nie mitten im Meeting)

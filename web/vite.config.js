@@ -3,7 +3,8 @@
 // /a/{token} → a.html, /konto → konto.html.
 // Entwicklung: `npm run dev` leitet /api an das Backend weiter (AGORA_API, Standard http://127.0.0.1:8000).
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { brotliCompressSync, gzipSync, constants as zlibKonst } from 'node:zlib';
 import { defineConfig } from 'vite';
 import { BASIS as MP_BASIS, MODELL as MP_MODELL } from './scripts/mediapipe.mjs';
 import { BASIS as RNNOISE_BASIS } from './scripts/rnnoise.mjs';
@@ -52,9 +53,36 @@ const serviceWorker = {
   },
 };
 
+// Vorkomprimieren: gehashte Assets und die Bibliotheken unter /vendor/ zusätzlich als .br und .gz. Das Backend
+// (app/main.py, StaticFiles mit Vorkomprimierten) liefert sie, wenn der Browser es per Accept-Encoding erlaubt – ohne
+// Kompression zur Laufzeit (keine CPU je Anfrage, kein BREACH-Risiko für API-Antworten, die bleiben unkomprimiert).
+// Nur, wenn es sich lohnt (≥ 1 KB, mindestens 10 % kleiner).
+const KOMPRIMIERBAR = /\.(js|mjs|css|svg|json|wasm|webmanifest)$/;
+const vorkomprimieren = {
+  name: 'agora-vorkomprimieren',
+  apply: 'build',
+  closeBundle() {             // nach writeBundle aller Plugins und dem Kopieren von public/
+    const dir = new URL('./dist/', import.meta.url).pathname;
+    const laufen = (rel) => {
+      for (const n of readdirSync(dir + rel)) {
+        const pfad = rel + n, st = statSync(dir + pfad);
+        if (st.isDirectory()) laufen(pfad + '/');
+        else if (KOMPRIMIERBAR.test(n) && st.size >= 1024) {
+          const roh = readFileSync(dir + pfad);
+          const br = brotliCompressSync(roh, { params: { [zlibKonst.BROTLI_PARAM_QUALITY]: st.size > 2e6 ? 9 : 11, [zlibKonst.BROTLI_PARAM_SIZE_HINT]: st.size } });
+          const gz = gzipSync(roh, { level: 9 });
+          if (br.length < st.size * 0.9) writeFileSync(dir + pfad + '.br', br);
+          if (gz.length < st.size * 0.9) writeFileSync(dir + pfad + '.gz', gz);
+        }
+      }
+    };
+    for (const d of ['assets/', 'vendor/']) laufen(d);
+  },
+};
+
 export default defineConfig({
   base: '/',
-  plugins: [ohneCdn, serviceWorker],
+  plugins: [ohneCdn, serviceWorker, vorkomprimieren],
   // __AGORA_VERSION__: Release für das Fehler-Monitoring (fehlerbericht.js) = Version aus package.json
   define: { __AGORA_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version), __MP_BASIS__: JSON.stringify(MP_BASIS), __MP_MODELL__: JSON.stringify(MP_MODELL), __RNNOISE_BASIS__: JSON.stringify(RNNOISE_BASIS) },
   build: {

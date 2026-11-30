@@ -6,6 +6,7 @@ Standard: ein uvicorn-Worker. Mehrere Worker gehen mit AGORA_REDIS_URL (Begrenze
 Hintergrund-Aufgaben laufen dann nur im Worker mit der Sperre (app/leitung.py), siehe docs/BETRIEB.md.
 """
 import asyncio
+import mimetypes
 import os
 import threading
 import time
@@ -15,7 +16,8 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from starlette.staticfiles import StaticFiles
+from starlette.datastructures import Headers
+from starlette.staticfiles import NotModifiedResponse, StaticFiles
 
 from . import aufnahmen, db, konto, mail, meeting, raeume
 from . import umfragen
@@ -127,6 +129,10 @@ async def ausnahmen(req: Request, call_next):
                             status_code=500)
 
 
+# Öffentliche Dateien ohne Hash im Namen: dürfen im Browser liegen, müssen aber bei jedem Aufruf nachgefragt werden
+OHNE_HASH = {'/sw.js', '/modus.js', '/manifest.webmanifest', '/embed.js'}
+
+
 @app.middleware('http')
 async def schutz(req: Request, call_next):
     sprache = texte.aus_header(req.headers.get('accept-language'))
@@ -140,10 +146,14 @@ async def schutz(req: Request, call_next):
     for k, v in SICHERHEIT.items():
         r.headers.setdefault(k, v)
     p = req.url.path
-    if p.startswith('/assets/') or (p.startswith('/vendor/') and r.status_code == 200):   # Hash bzw. Version im Pfad
+    # Hash bzw. Version im Pfad. Nur echte Treffer (200/304) – ein 404 während eines Deploys darf nicht ein Jahr hängen.
+    if p.startswith(('/assets/', '/vendor/')) and r.status_code in (200, 304):
         r.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
     elif p.startswith('/hls/') and r.status_code == 200:
         pass                             # Playlists/Segmente: eigene Cache-Regeln für Cloudflare (app/hls.py)
+    elif r.status_code in (200, 304) and req.method in ('GET', 'HEAD') and not p.startswith(('/api/', '/a/', '/kalender/')) and (
+            r.headers.get('content-type', '').startswith('text/html') or p in OHNE_HASH or p.endswith('.html')):
+        r.headers['Cache-Control'] = 'no-cache'   # Seiten, sw.js, modus.js …: jedes Mal nachfragen, 304 per ETag erlaubt
     elif not p.startswith('/icons/'):
         r.headers['Cache-Control'] = 'no-store'
     einbetten.kopf_anpassen(req, r)      # /e/<code>: frame-ancestors = erlaubte Herkünfte; /embed.js: CORP cross-origin
@@ -280,6 +290,38 @@ def hintergrund():
 SEITEN = {'/': 'index.html', '/konto': 'konto.html', '/passwort': 'passwort.html', '/status': 'status.html'}
 
 
+class StatischVorkomprimiert(StaticFiles):
+    """Wie StaticFiles, liefert aber die beim Build erzeugten .br/.gz-Geschwister (web/vite.config.js, nur assets/ und
+    vendor/), wenn der Browser sie per Accept-Encoding annimmt. Keine Kompression zur Laufzeit; API-Antworten bleiben
+    unkomprimiert (kein BREACH-Risiko). Vary: Accept-Encoding, damit Caches (Cloudflare) die Fassungen trennen."""
+    KODIERUNGEN = (('br', '.br'), ('gzip', '.gz'))
+
+    def file_response(self, full_path, stat_result, scope, status_code=200):
+        roh = dict(scope.get('headers') or []).get(b'accept-encoding', b'').decode('latin-1').lower()
+        angenommen = set()
+        for teil in roh.split(','):
+            name, *param = [x.strip() for x in teil.split(';')]
+            if not any(x.replace(' ', '') in ('q=0', 'q=0.0', 'q=0.00', 'q=0.000') for x in param):
+                angenommen.add(name)
+        for kodierung, endung in self.KODIERUNGEN:
+            if kodierung not in angenommen:
+                continue
+            try:
+                st = os.stat(full_path + endung)
+            except OSError:
+                continue
+            art = mimetypes.guess_type(full_path)[0] or 'application/octet-stream'
+            r = FileResponse(full_path + endung, stat_result=st, status_code=status_code, media_type=art,
+                             headers={'Content-Encoding': kodierung, 'Vary': 'Accept-Encoding'})
+            if self.is_not_modified(r.headers, Headers(scope=scope)):
+                return NotModifiedResponse(r.headers)
+            return r
+        r = super().file_response(full_path, stat_result, scope, status_code)
+        if os.path.exists(full_path + '.gz') or os.path.exists(full_path + '.br'):
+            r.headers['Vary'] = 'Accept-Encoding'
+        return r
+
+
 def seite(datei):
     return lambda: FileResponse(os.path.join(WEB, datei), media_type='text/html')
 
@@ -291,4 +333,4 @@ if os.path.isdir(WEB):
     app.add_api_route('/h/{code}', (lambda code: FileResponse(os.path.join(WEB, 'hls.html'), media_type='text/html')), methods=['GET', 'HEAD'])
     app.add_api_route('/w/{code}', (lambda code: FileResponse(os.path.join(WEB, 'webinar.html'), media_type='text/html')), methods=['GET', 'HEAD'])
     app.add_api_route('/a/{token}', (lambda token: FileResponse(os.path.join(WEB, 'a.html'), media_type='text/html')), methods=['GET', 'HEAD'])
-    app.mount('/', StaticFiles(directory=WEB, html=False), name='web')
+    app.mount('/', StatischVorkomprimiert(directory=WEB, html=False), name='web')

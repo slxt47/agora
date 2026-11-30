@@ -8,6 +8,9 @@ Antworten für die Formulare unter **Play Console → Richtlinien → App-Inhalt
 Wenn sich am Server etwas ändert (z. B. KI-Zusammenfassung, Server-Aufnahme, Anmeldung mit Google/Microsoft/GitHub
 eingeschaltet), diese Datei und das Formular nachziehen.
 
+**Stand agora.slxt.dev (30.11.2026):** Server-Aufnahme/Livestream/HLS (`AGORA_EGRESS=1`, `AGORA_HLS=1`) **an**;
+KI-Zusammenfassung (`AGORA_KI_URL`) **aus**; Anmeldung mit Google/Microsoft/GitHub und Firmen-Login **aus**.
+
 ## 1. Übersicht (erste Seite des Formulars)
 
 | Frage | Antwort |

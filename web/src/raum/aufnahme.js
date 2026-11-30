@@ -17,7 +17,9 @@ export function aufnahmeTyp() {
   }
   return null;
 }
-export const kannAufnehmen = () => !!aufnahmeTyp();
+// Canvas-Komposition (captureStream) oder Ersatz über getDisplayMedia muss es geben, sonst scheitert der Start erst beim Klick.
+export const kannAufnehmen = () => !!aufnahmeTyp()
+  && (typeof HTMLCanvasElement !== 'undefined' && 'captureStream' in HTMLCanvasElement.prototype || !!navigator.mediaDevices?.getDisplayMedia);
 
 export class Rekorder {
   constructor(m) {

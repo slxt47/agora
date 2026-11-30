@@ -5,7 +5,7 @@ import { $, h, api, ichLaden, toast, blatt, bestaetigen, kopieren, beschaeftigt,
 import { t, aktuelleSprache, spracheWechseln } from './i18n.js';
 import { icon } from './icons.js';
 import {
-  initialen, zeitText, minutenText, wiederholungText, lokalZuUtc, utcZuLokal, groesseText, datumText, uhrzeitText,
+  avatarFaerben, initialen, zeitText, minutenText, wiederholungText, lokalZuUtc, utcZuLokal, groesseText, datumText, uhrzeitText,
   passcodeVorschlag, emailsAusText, linkTeile,
 } from './helfer.js';
 import { kalenderDialog, kalenderAboEinrichten } from './kalender.js';
@@ -435,7 +435,7 @@ function kopfZeigen() {
   $('#ich-email').textContent = ich.email;
   const av = $('#ich-avatar');
   av.textContent = initialen(ich.name);
-  av.style.background = ich.farbe || '';
+  avatarFaerben(av, ich.farbe);
   const f = $('#f-profil');
   f.name.value = ich.name;
   f.zeitzone.replaceChildren(...zonenListe().map((z) => h('option', { value: z, selected: z === zone() }, z.replace(/_/g, ' '))));

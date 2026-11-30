@@ -417,6 +417,9 @@ export class Meeting {
     const b = $(id);
     b.innerHTML = `${icon(sym)}<span class="lbl"></span>`;
     b.querySelector('.lbl').textContent = text;
+    // WCAG 2.5.3 (Label in Name): Sprachsteuerung nennt den sichtbaren Text – er muss im zugänglichen Namen stehen
+    const woerter = (x) => ` ${x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;    // wortweise wie axe: „Stumm“ ≠ „stummschalten“
+    if (!woerter(label).includes(woerter(text))) label = `${text} – ${label}`;
     b.setAttribute('aria-label', label);
     b.title = label;
     if (gedrueckt !== undefined) b.setAttribute('aria-pressed', String(gedrueckt));

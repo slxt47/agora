@@ -198,6 +198,28 @@ export function farbeAusText(text) {
   return farben[h % farben.length];
 }
 
+/** Relative Leuchtdichte (WCAG 2.1) einer Farbe #rgb/#rrggbb; ungültig → null. */
+export function leuchtdichte(farbe) {
+  let x = String(farbe ?? '').trim().replace(/^#/, '');
+  if (/^[\da-f]{3}$/i.test(x)) x = [...x].map((c) => c + c).join('');
+  if (!/^[\da-f]{6}$/i.test(x)) return null;
+  const k = [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * k[0] + 0.7152 * k[1] + 0.0722 * k[2];
+}
+
+/** Kontrastverhältnis zweier Farben (1…21). */
+export function kontrast(a, b) {
+  const [x, y] = [leuchtdichte(a), leuchtdichte(b)].sort((m, n) => n - m);
+  return x === null || y === null ? 0 : (x + 0.05) / (y + 0.05);
+}
+
+/** Avatar einfärben: Hintergrund = Nutzerfarbe, Schrift weiß oder dunkel – je nachdem, was besser lesbar ist
+ *  (WCAG AA 4,5:1; die Server-Farben sind hell genug, dass weiße Schrift nur ~2,4–3,3:1 erreicht). */
+export function avatarFaerben(el, farbe) {
+  el.style.background = farbe || '';
+  el.style.color = farbe && kontrast(farbe, '#000000') > kontrast(farbe, '#ffffff') ? 'var(--on-hell)' : '';
+}
+
 const dezimal = () => (gebiet().startsWith('de') ? ',' : '.');
 export function groesseText(n) {
   n = Number(n) || 0;

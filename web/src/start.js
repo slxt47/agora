@@ -2,7 +2,7 @@
 // Sofort-Meeting für Angemeldete, Rückmeldung nach dem Bestätigungslink (?bestaetigt=1|0).
 import { $, api, ApiFehler, ichLaden, status, toast, beschaeftigt } from './common.js';
 import { t } from './i18n.js';
-import { codeAusText, initialen } from './helfer.js';
+import { avatarFaerben, codeAusText, initialen } from './helfer.js';
 import { schluesselAusFragment } from './e2ee-schluessel.js';
 import './sicherheit.css';
 import { anmeldungEinrichten } from './anmeldung-start.js';     // Anmelden mit Google/Microsoft/GitHub (nur wenn eingerichtet)
@@ -153,7 +153,7 @@ function angemeldet(daten) {
   $('#ich-name').textContent = ich.name;
   const av = $('#ich-avatar');
   av.textContent = initialen(ich.name);
-  av.style.background = ich.farbe || '';
+  avatarFaerben(av, ich.farbe);
   kopf.textContent = t('start.konto');
   if (ich.persoenlicher_raum) {
     $('#persoenlich-link').href = `/r/${ich.persoenlicher_raum}`;

@@ -7,7 +7,7 @@ import './org-konto.css';
 import { $, h, api, blatt, bestaetigen, beschaeftigt, toast, knopf, status, kopieren } from './common.js';
 import { t } from './i18n.js';
 import { icon } from './icons.js';
-import { zeitText, groesseText, emailsAusText } from './helfer.js';
+import { avatarFaerben, zeitText, groesseText, emailsAusText } from './helfer.js';
 import { orgKuerzel, rolleRang, FARBEN_ORG } from './org-format.js';
 import { vorlageDialog, vorlageMerkmale, passcodeZeigen } from './vorlagen.js';
 import { ssoKarte } from './org-sso.js';     // Firmen-Login (OIDC) – nur Owner, nur wenn der Server es kann
@@ -21,7 +21,7 @@ let offen = null;          // Kurzname der geöffneten Organisation
 
 function logo(o, gross = false) {
   const el = h('span', { class: `org-logo${gross ? ' gross' : ''}`, 'aria-hidden': 'true' }, orgKuerzel(o.name));
-  el.style.background = o.farbe;
+  avatarFaerben(el, o.farbe);
   return el;
 }
 
@@ -332,7 +332,7 @@ function mitgliederZeigen(o) {
       } }));
     }
     const av = h('div', { class: 'avatar klein', 'aria-hidden': 'true' }, (m.name || '?').slice(0, 1).toUpperCase());
-    av.style.background = m.farbe || '';
+    avatarFaerben(av, m.farbe);
     return h('li', { 'data-mitglied': m.id },
       h('div', { class: 'kopf' }, av, h('div', { class: 'text' }, h('span', { class: 'name' }, m.name),
         h('span', { class: 'info' }, [rolleText(m.rolle), m.email, t('org.seit', { zeit: zeit(m.seit) })].filter(Boolean).join(' · ')))),

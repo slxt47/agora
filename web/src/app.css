@@ -34,6 +34,7 @@
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --display: ui-rounded, -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --on-hell: #000000;            /* Schrift auf hellen Nutzerfarben (Avatare), beide Modi – helfer.js avatarFaerben */
 }
 :root[data-modus="hell"] {
   color-scheme: light;
@@ -75,6 +76,8 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 a.btn:hover, .marke:hover, footer a:hover { text-decoration: none; }
 a, button, input, label, select, summary { touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
+/* Überschriften, die per Skript den Fokus bekommen (Ende-Ansicht, Hinweise), sind nicht bedienbar – kein Ring */
+[tabindex="-1"]:is(h1, h2, h3, p, div):focus-visible { outline: none; }
 [hidden] { display: none !important; }
 .nur-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: -1px; }
 .springen { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 10px 16px; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); font-weight: 600; }
@@ -309,7 +312,7 @@ dialog.blatt video { width: 100%; border-radius: 16px; background: #000; display
 .kachel svg { width: 30px; height: 30px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .kachel.haupt { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .kachel.haupt svg { stroke: var(--on-accent); }
-.kachel.haupt .sub { color: color-mix(in srgb, var(--on-accent) 75%, transparent); }
+.kachel.haupt .sub { color: color-mix(in srgb, var(--on-accent) 90%, transparent); }   /* 90 %: hell ≥ 5,1:1 (75 % waren 4,1:1) */
 .kachel .name { margin-top: auto; font: 700 1.125rem/1.2 var(--display); }
 .kachel .sub { font-size: .8125rem; color: var(--sec); }
 @media (max-width: 360px) { .kacheln { grid-template-columns: 1fr; } }

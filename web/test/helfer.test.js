@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   codeAusText, zeitText, uhrzeitText, minutenText, laufzeitText, wiederholungText, lokalZuUtc, utcZuLokal, zonenVersatz,
   linkTeile, linkify, escapeHtml, sichererLink, initialen, farbeAusText, groesseText, galerieRaster, seite, kachelnProSeite,
-  jsonLesen, emailsAusText, seitText, passcodeVorschlag,
+  jsonLesen, emailsAusText, seitText, passcodeVorschlag, leuchtdichte, kontrast, avatarFaerben,
 } from '../src/helfer.js';
 import { t, woerterbuch } from '../src/i18n.js';
 
@@ -124,4 +124,24 @@ test('JSON, E-Mails, Passcode', () => {
 test('Übersetzung mit Platzhaltern und Rückfall', () => {
   assert.equal(t('aufnahme.von', { name: 'Florian' }), woerterbuch.de['aufnahme.von'].replace('{name}', 'Florian'));
   assert.equal(t('gibt.es.nicht'), 'gibt.es.nicht');
+});
+
+test('Kontrast nach WCAG 2.1 und Avatar-Schrift (weiß oder dunkel, je nachdem was lesbarer ist)', () => {
+  assert.equal(kontrast('#ffffff', '#000000'), 21);
+  assert.equal(kontrast('#fff', '#fff'), 1);
+  assert.equal(leuchtdichte('kein'), null);
+  assert.equal(kontrast('kein', '#fff'), 0);
+  assert.ok(Math.abs(kontrast('#5b3df5', '#ffffff') - 6.13) < 0.02);
+  const el = { style: {} };
+  avatarFaerben(el, '#5b8def');                 // helle Server-Farbe: Weiß nur 3,2:1 → dunkle Schrift
+  assert.deepEqual(el.style, { background: '#5b8def', color: 'var(--on-hell)' });
+  avatarFaerben(el, '#1d4ed8');                 // dunkles Blau: Weiß 6,7:1
+  assert.deepEqual(el.style, { background: '#1d4ed8', color: '' });
+  avatarFaerben(el, '');
+  assert.deepEqual(el.style, { background: '', color: '' });
+  // alle Farben, die der Server vergibt oder das Profil anbietet, erreichen so mindestens 4,5:1
+  for (const f of ['#a993ff', '#5b8def', '#2fb67c', '#f0a04b', '#e5677d', '#41b8c4', '#c873d6', '#8fb339', '#6d4aff', '#3b6ff6', '#0e8a7a',
+    '#b4237a', '#c2410c', '#7c3aed', '#0f766e', '#be123c', '#1d4ed8', '#9333ea']) {
+    assert.ok(Math.max(kontrast(f, '#ffffff'), kontrast(f, '#000000')) >= 4.5, f);
+  }
 });

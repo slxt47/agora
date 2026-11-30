@@ -190,7 +190,7 @@ body.im-meeting > .bar, body.im-meeting > footer, body.im-meeting > main, body.i
 .steuer.aktiv-gruen { color: #3ddc6f; }
 :root[data-modus="hell"] .steuer.aktiv-gruen { color: #138a3d; }
 .steuer.auflegen { background: #d42a3a; color: #fff; min-width: 76px; }
-.steuer.auflegen:hover { background: #e23646; }
+.steuer.auflegen:hover { background: #bf2232; }   /* dunkler statt heller: Weiß bleibt ≥ 4,5:1 (vorher #e23646 4,3:1) */
 .steuer:disabled { opacity: .4; cursor: not-allowed; }
 .steuer .zaehler { position: absolute; top: 4px; right: 10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: #e0283b; color: #fff;
   font: 700 .6875rem/18px var(--font); text-align: center; }
@@ -273,6 +273,7 @@ details.rechte summary { cursor: pointer; min-height: 44px; display: flex; align
 .menue [role="menuitem"], .menue [role="menuitemcheckbox"], .menue [role="menuitemradio"] { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px;
   border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: .9375rem; text-align: left; cursor: pointer; }
 .menue [role^="menuitem"]:hover, .menue [role^="menuitem"]:focus-visible { background: var(--m-flaeche-2); outline: none; }
+.menue [role^="menuitem"]:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }   /* Tastatur: Fokus nicht nur über die Fläche */
 .menue [role^="menuitem"] svg { width: 18px; height: 18px; flex: none; }
 .menue [role^="menuitem"].gefahr { color: var(--aus); }
 .menue [role^="menuitem"][aria-checked="true"]::after { content: "✓"; margin-left: auto; color: var(--accent); font-weight: 700; }

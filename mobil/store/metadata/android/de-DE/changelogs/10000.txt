@@ -1,0 +1,1 @@
+Erste Version im Play Store: Agora als App mit direktem Start, Verknüpfungen „Neues Meeting“ und „Beitreten“ und Einladungslinks, die die App öffnen.

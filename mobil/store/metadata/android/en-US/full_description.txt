@@ -1,0 +1,33 @@
+Agora is a video meeting app by slxt. It opens the web app agora.slxt.dev without an address bar – the same interface as in the browser, and updates arrive without a new app version.
+
+Join and start
+• Start a meeting right away or join with a code (abc-defg-hij) or an invitation link
+• Guests don't need an account
+• Preview before joining: check camera, microphone and level
+• Invitation links open the app directly
+
+In the meeting
+• Gallery and speaker view, pinning
+• Chat with everyone or privately, reactions, raise hand
+• Polls, Q&A, shared notes, whiteboard, file sharing
+• Breakout rooms
+• Live captions using the browser's speech recognition (only after you agree)
+• View screens shared by other participants
+• Data saver for mobile connections; the screen stays on during a meeting
+
+Control and security
+• Optional end-to-end encryption per meeting: video and audio can only be read by people with the key in the link; the server never knows the key
+• Waiting room, passcode, meeting lock
+• Hosts can mute, remove and assign permissions
+• Everyone can see when a meeting is being recorded
+
+With an account (optional)
+• Schedule meetings, including recurring ones, with calendar links and .ics
+• Personal room and templates
+• Two-factor sign-in, data export, delete your account at any time
+
+Agora shows no ads and uses no tracking. German and English, light and dark theme.
+
+Notes: The app requires Chrome or another browser that supports Trusted Web Activities. Screen sharing and in-browser recording are available on a computer, not on the phone.
+
+Privacy policy (German): https://slxt.org/datenschutz

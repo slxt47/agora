@@ -1,0 +1,33 @@
+Agora ist eine Videokonferenz-App von slxt. Sie öffnet die Web-App agora.slxt.dev ohne Adressleiste – dieselbe Oberfläche wie im Browser, Updates kommen ohne neue App-Version.
+
+Beitreten und starten
+• Meeting sofort starten oder mit Code (abc-defg-hij) bzw. Einladungslink beitreten
+• Gäste brauchen kein Konto
+• Vorschau vor dem Beitritt: Kamera, Mikrofon und Pegel prüfen
+• Einladungslinks öffnen direkt die App
+
+Im Meeting
+• Galerie- und Sprecheransicht, Anheften
+• Chat an alle oder privat, Reaktionen, Hand heben
+• Umfragen, Fragen (Q&A), gemeinsame Notizen, Whiteboard, Dateien teilen
+• Breakout-Räume
+• Live-Untertitel über die Spracherkennung des Browsers (nur nach Zustimmung)
+• Bildschirmfreigaben anderer Teilnehmender ansehen
+• Datensparmodus für mobile Verbindungen, Bildschirm bleibt während des Meetings an
+
+Kontrolle und Sicherheit
+• Optionale Ende-zu-Ende-Verschlüsselung je Meeting: Bild und Ton sind nur für Personen mit dem Schlüssel im Link lesbar, der Server kennt den Schlüssel nicht
+• Warteraum, Passcode, Meeting sperren
+• Hosts können stummschalten, entfernen und Rechte vergeben
+• Läuft eine Aufnahme, sehen das alle Teilnehmenden
+
+Mit Konto (optional)
+• Meetings planen, auch wiederkehrend, mit Kalender-Links und .ics
+• Persönlicher Raum und Vorlagen
+• Zwei-Faktor-Anmeldung, Datenexport, Konto jederzeit löschen
+
+Agora zeigt keine Werbung und verwendet kein Tracking. Deutsch und Englisch, helles und dunkles Design.
+
+Hinweise: Die App benötigt Chrome oder einen anderen Browser, der Trusted Web Activities unterstützt. Bildschirm teilen und im Browser aufnehmen sind am Computer möglich, nicht auf dem Telefon.
+
+Datenschutz: https://slxt.org/datenschutz

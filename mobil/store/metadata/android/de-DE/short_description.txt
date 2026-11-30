@@ -1,0 +1,1 @@
+Videokonferenzen per Link oder Code, optional Ende-zu-Ende-verschlüsselt.

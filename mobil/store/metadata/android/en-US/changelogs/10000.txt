@@ -1,0 +1,1 @@
+First release on Google Play: Agora as an app with direct launch, "New meeting" and "Join" shortcuts, and invitation links that open the app.

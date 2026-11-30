@@ -136,6 +136,39 @@ def test_csp_video_effekte():
     # Fehlende Vendor-Dateien dürfen nicht dauerhaft gecacht werden (nur echte 200er sind „immutable“)
     v = neu_client().get('/vendor/mediapipe-0.0.0/wasm/fehlt.wasm')
     assert v.status_code == 404 and v.headers['cache-control'] == 'no-store'
+    a = neu_client().get('/assets/fehlt-AbCd1234.js')        # auch gehashte Assets: 404 nie „immutable“ (Deploy-Wettlauf)
+    assert a.status_code == 404 and a.headers['cache-control'] == 'no-store'
+
+
+def test_vorkomprimierte_assets():
+    """Statische Dateien: .br/.gz-Geschwister aus dem Build, wenn der Browser sie annimmt (sonst roh), mit Vary."""
+    import gzip
+    from starlette.applications import Starlette
+    wurzel = tempfile.mkdtemp()
+    os.makedirs(os.path.join(wurzel, 'assets'))
+    roh = b'console.log("agora");\n' * 200
+    pfad = os.path.join(wurzel, 'assets', 'x-AbCd1234.js')
+    open(pfad, 'wb').write(roh)
+    open(pfad + '.gz', 'wb').write(gzip.compress(roh))
+    open(pfad + '.br', 'wb').write(b'BROTLI')            # Inhalt egal – geprüft wird, welche Datei kommt
+    open(os.path.join(wurzel, 'assets', 'nur-roh.js'), 'wb').write(roh)
+    app = Starlette()
+    app.mount('/', main.StatischVorkomprimiert(directory=wurzel))
+    c = TestClient(app)
+    r = c.get('/assets/x-AbCd1234.js', headers={'Accept-Encoding': 'identity'})
+    assert r.status_code == 200 and 'content-encoding' not in r.headers and r.content == roh and r.headers['vary'] == 'Accept-Encoding'
+    g = c.get('/assets/x-AbCd1234.js', headers={'Accept-Encoding': 'gzip, deflate'})
+    assert g.headers['content-encoding'] == 'gzip' and g.headers['content-type'].startswith('text/javascript') and g.content == roh
+    assert int(g.headers['content-length']) < len(roh) // 10
+    b = c.get('/assets/x-AbCd1234.js', headers={'Accept-Encoding': 'gzip, deflate, br'})
+    assert b.headers['content-encoding'] == 'br' and b.headers['content-length'] == '6' and b.headers['vary'] == 'Accept-Encoding'
+    assert c.get('/assets/x-AbCd1234.js', headers={'Accept-Encoding': 'br;q=0, gzip'}).headers['content-encoding'] == 'gzip'
+    n = c.get('/assets/nur-roh.js', headers={'Accept-Encoding': 'gzip, br'})
+    assert n.content == roh and 'content-encoding' not in n.headers and 'vary' not in n.headers
+    # bedingte Anfrage auf die komprimierte Fassung → 304
+    assert c.get('/assets/x-AbCd1234.js', headers={'Accept-Encoding': 'br', 'If-None-Match': b.headers['etag']}).status_code == 304
+    # API-Antworten der echten App werden nie komprimiert (BREACH)
+    assert 'content-encoding' not in neu_client().get('/api/einstellungen', headers={'Accept-Encoding': 'gzip, br'}).headers
 
 
 def test_einstellungen_und_test_posteingang():

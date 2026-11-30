@@ -3,7 +3,7 @@
 .feedback h2 { margin: 0; font: 700 1.125rem/1.3 var(--display); }
 .feedback-sterne { display: flex; gap: 4px; }
 .feedback-stern { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; cursor: pointer;
-  font-size: 2rem; line-height: 1; color: color-mix(in srgb, var(--text) 25%, transparent); transition: color .15s, transform .15s var(--spring); }
+  font-size: 2rem; line-height: 1; color: color-mix(in srgb, var(--text) 55%, transparent);   /* ≥ 3:1 (WCAG 1.4.11 Bedienelemente); 25 % waren ~1,6:1 */ transition: color .15s, transform .15s var(--spring); }
 .feedback-stern input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .feedback-stern:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* gewählter Stern und alle davor leuchten (Reihenfolge 1 … 5) */

@@ -822,6 +822,17 @@ SCHEMA = [
     );
     """,
     # ======== Ende Block „Firmen-Login“ ========
+    # ======== Version 36: Indizes für häufige Abfragen (docs/LEISTUNG.md, EXPLAIN QUERY PLAN zeigte SCAN) ========
+    # Warteraum-Abfrage (alle 2 s je wartendem Gast), Sperren beim Beitritt, Token/Sitzungen je Konto (auch die
+    # FK-Kaskade beim Löschen eines Kontos), Sicherheitsereignisse im Konto, Webinar-Panel-Links und FK-Kaskade bei Räumen.
+    """
+    CREATE INDEX anfragen_raum ON anfragen(raum_id, sitzung, status);
+    CREATE INDEX sperren_raum ON sperren(raum_id, sitzung);
+    CREATE INDEX token_benutzer ON token(benutzer_id, art);
+    CREATE INDEX sitzungen_benutzer ON sitzungen(benutzer_id);
+    CREATE INDEX protokoll_benutzer ON protokoll(benutzer_id, zeit);
+    CREATE INDEX webinar_panel_raum ON webinar_panel(raum_id);
+    """,
 ]
 
 

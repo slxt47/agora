@@ -218,7 +218,16 @@ export class Meeting {
         this.sparenAnwenden(pub);
         neuZeichnen(p);
       })
-      .on(RoomEvent.TrackUnsubscribed, (track, _pub, p) => { if (track.kind === Track.Kind.Audio) { track.detach().forEach((el) => el.remove()); this.rekorder?.audioAbgleichen(); } neuZeichnen(p); })
+      .on(RoomEvent.TrackUnsubscribed, (track, pub, p) => {
+        if (track.kind === Track.Kind.Audio) {
+          track.detach().forEach((el) => el.remove());
+          // Verlässt jemand das Meeting, hat livekit-client die Spur schon vorher gelöst (detach() liefert dann nichts) –
+          // das <audio> blieb sonst je Abgang im DOM liegen (Speicherleck, docs/LEISTUNG.md)
+          document.querySelectorAll(`#audio-ablage [data-sid="${CSS.escape(pub.trackSid)}"]`).forEach((el) => el.remove());
+          this.rekorder?.audioAbgleichen();
+        }
+        neuZeichnen(p);
+      })
       .on(RoomEvent.TrackMuted, (_pub, p) => { neuZeichnen(p); if (p.isLocal) this.steuerAktualisieren(); })
       .on(RoomEvent.TrackUnmuted, (_pub, p) => { neuZeichnen(p); if (p.isLocal) this.steuerAktualisieren(); })
       .on(RoomEvent.LocalTrackPublished, (pub) => { if (pub.source === Track.Source.Camera) effekte.anwenden(pub.track); this.buehne.sync(); neuZeichnen(r.localParticipant); this.steuerAktualisieren(); if (pub.source === Track.Source.Microphone) this.rekorder?.audioAbgleichen(); })
@@ -417,6 +426,9 @@ export class Meeting {
     const b = $(id);
     b.innerHTML = `${icon(sym)}<span class="lbl"></span>`;
     b.querySelector('.lbl').textContent = text;
+    // WCAG 2.5.3 (Label in Name): Sprachsteuerung nennt den sichtbaren Text – er muss im zugänglichen Namen stehen
+    const woerter = (x) => ` ${x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;    // wortweise wie axe: „Stumm“ ≠ „stummschalten“
+    if (!woerter(label).includes(woerter(text))) label = `${text} – ${label}`;
     b.setAttribute('aria-label', label);
     b.title = label;
     if (gedrueckt !== undefined) b.setAttribute('aria-pressed', String(gedrueckt));
@@ -784,7 +796,8 @@ export class Meeting {
   }
 
   taste(e) {
-    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || !this.room) return;
+    // nach dem Ende (Ende-Ansicht) keine Kürzel mehr – sonst schaltete „M“ das Mikro eines getrennten Raums wieder an
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || !this.room || this.beendet) return;
     const ziel = e.target;
     if (ziel.closest?.('input, textarea, select, [contenteditable="true"], dialog[open]')) { if (e.key === 'Escape' && ziel.closest('#seitenleiste')) this.leisteSchliessen(); return; }
     if (!e.repeat && this.tastenAktion(e.key.toLowerCase())) e.preventDefault();

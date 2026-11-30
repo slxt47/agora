@@ -6,7 +6,7 @@ import { Track } from 'livekit-client';
 import { $, h } from '../common.js';
 import { t } from '../i18n.js';
 import { icon } from '../icons.js';
-import { initialen, galerieRaster, seite, kachelnProSeite } from '../helfer.js';
+import { avatarFaerben, initialen, galerieRaster, seite, kachelnProSeite } from '../helfer.js';
 import { menue } from './menue.js';
 
 const QUALITAET = { excellent: 'quali.sehrGut', good: 'quali.gut', poor: 'quali.schwach', lost: 'quali.weg', unknown: 'quali.unbekannt' };
@@ -66,7 +66,7 @@ class Kachel {
     const anzeige = this.quelle === 'bildschirm' ? t('kachel.bildschirmVon', { name: selbst ? t('allg.du') : name }) : (selbst ? t('kachel.du', { name }) : name);
     this.nameEl.textContent = anzeige;
     this.avatarEl.textContent = initialen(name);
-    this.avatarEl.style.background = m.farbe(p);
+    avatarFaerben(this.avatarEl, m.farbe(p));
     const micAn = p.isMicrophoneEnabled;
     this.micEl.innerHTML = this.quelle === 'kamera' ? icon(micAn ? 'mic' : 'micAus', micAn ? '' : 'stumm') : icon('teilen');
     this.el.classList.toggle('hand', this.quelle === 'kamera' && p.attributes?.hand === '1');

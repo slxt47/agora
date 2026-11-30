@@ -3,7 +3,7 @@
 import { $, h, knopf, toast } from '../common.js';
 import { t } from '../i18n.js';
 import { icon } from '../icons.js';
-import { initialen, linkTeile, uhrzeitText, seitText } from '../helfer.js';
+import { avatarFaerben, initialen, linkTeile, uhrzeitText, seitText } from '../helfer.js';
 import { menue } from './menue.js';
 
 export const EMOJIS = ['👍', '👏', '❤️', '😂', '😮', '🎉', '🙌', '🤔', '👋', '🙏', '🔥', '✅', '😊', '😅', '👀', '💡'];
@@ -16,7 +16,7 @@ export class Chat {
     this.ungelesen = 0;
     this.sichtbar = false;
     const panel = $('#panel-chat');
-    this.liste = h('ol', { class: 'chat-liste', role: 'log', 'aria-live': 'polite', 'aria-label': t('chat.verlauf') });
+    this.liste = h('ol', { class: 'chat-liste', 'aria-live': 'polite', 'aria-relevant': 'additions', 'aria-label': t('chat.verlauf') });   // kein role=log: sonst ist es keine Liste mehr (li ohne list)
     this.leer = h('p', { class: 'chat-leer' }, t('chat.leer'));
     this.scroll = h('div', { class: 'panel-scroll' }, this.leer, this.liste);
     this.an = h('select', { class: 'eingabe', 'aria-label': t('chat.empfaenger') });
@@ -208,7 +208,7 @@ export class Leute {
     const unter = [p.isLocal ? t('leute.du') : '', rolleText].filter(Boolean).join(' · ');
     const mic = p.isMicrophoneEnabled, cam = p.isCameraEnabled, hand = p.attributes?.hand === '1';
     const av = h('span', { class: 'mini-avatar', 'aria-hidden': 'true' }, initialen(m.name(p)));
-    av.style.background = m.farbe(p);
+    avatarFaerben(av, m.farbe(p));
     const aktionen = m.aktionenFuer(p);
     const mehr = aktionen.length ? h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('leute.aktionenFuer', { name: m.name(p) }), html: icon('mehr'),
       dataset: { fokus: `a-${p.identity}` }, onclick: (e) => menue(e.currentTarget, m.aktionenFuer(p), { oben: false }) }) : null;

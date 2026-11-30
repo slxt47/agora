@@ -188,9 +188,8 @@ function sprachSchalter() {
     b.type = 'button';
     b.className = 'rund sprach-schalter';
     b.dataset.sprachSchalter = ziel;
-    b.lang = ziel;
     b.textContent = ziel.toUpperCase();
-    b.setAttribute('aria-label', t('sprache.wechseln'));
+    b.setAttribute('aria-label', `${ziel.toUpperCase()} – ${t('sprache.wechseln')}`);   // WCAG 2.5.3: sichtbarer Text im Namen
     b.title = t('sprache.wechseln');
     b.addEventListener('click', () => spracheWaehlen(ziel));
     m.before(b);

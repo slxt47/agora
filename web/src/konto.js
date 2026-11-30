@@ -5,7 +5,7 @@ import { $, h, api, ichLaden, toast, blatt, bestaetigen, kopieren, beschaeftigt,
 import { t, aktuelleSprache, spracheWechseln } from './i18n.js';
 import { icon } from './icons.js';
 import {
-  initialen, zeitText, minutenText, wiederholungText, lokalZuUtc, utcZuLokal, groesseText, datumText, uhrzeitText,
+  avatarFaerben, initialen, zeitText, minutenText, wiederholungText, lokalZuUtc, utcZuLokal, groesseText, datumText, uhrzeitText,
   passcodeVorschlag, emailsAusText, linkTeile,
 } from './helfer.js';
 import { kalenderDialog, kalenderAboEinrichten } from './kalender.js';
@@ -119,7 +119,7 @@ function raumEintrag(raum, vergangen) {
     knopf(t('konto.linkKopieren'), { klasse: 'btn klein', symbol: 'kopie', onclick: () => kopieren(raumLink(raum), t('konto.linkKopiert')) }),
   );
   if (!vergangen) {
-    aktionen.append(
+    aktionen.append(...[      // append(null) schriebe „null“ als Text (Sofort-Meeting ohne Kalender) – daher filtern
       knopf(t('konto.einladen'), { klasse: 'btn klein', symbol: 'mail', onclick: () => einladenDialog(raum) }),
       raum.kalender
         ? knopf(t('kal.knopf'), { klasse: 'btn klein', symbol: 'kalender', 'data-kalender': raum.code, onclick: () => kalenderDialog(raum) })
@@ -129,7 +129,7 @@ function raumEintrag(raum, vergangen) {
       webinarKnopf(raum),
       transkriptKnopf(raum),
       einbettenKnopf(raum, 'btn klein', meetingsLaden),
-    );
+    ].filter(Boolean));
   } else {
     aktionen.append(knopf(t('konto.chatverlauf'), { klasse: 'btn klein', symbol: 'chat', onclick: () => verlaufDialog(raum) }));
   }
@@ -435,7 +435,7 @@ function kopfZeigen() {
   $('#ich-email').textContent = ich.email;
   const av = $('#ich-avatar');
   av.textContent = initialen(ich.name);
-  av.style.background = ich.farbe || '';
+  avatarFaerben(av, ich.farbe);
   const f = $('#f-profil');
   f.name.value = ich.name;
   f.zeitzone.replaceChildren(...zonenListe().map((z) => h('option', { value: z, selected: z === zone() }, z.replace(/_/g, ' '))));

@@ -7,6 +7,8 @@ Legende: `[ ]` offen · `[x]` erledigt · 🔴 kritisch · 🟡 wichtig · 🟢 
 
 > Stand 27.11.2026: alles gebaut, was ohne Florian geht – 163 Punkte erledigt und live auf https://agora.slxt.dev; offen sind nur Schritte, die Florian oder Dritte brauchen (Zugangsdaten eintragen, Stores, Verträge, Abrechnung, SIP-Anbieter) und Cascading (nur LiveKit Cloud).
 
+> Seit 30.11.2026 zusätzlich in `scripts/veroeffentlichen.sh`: Barrierefreiheits-Prüfung `tests/e2e/barriere.sh` (axe-core, WCAG 2.1 AA, hell/dunkel, 1440/390 px, DE/EN – bricht bei serious/critical ab). Leistung (Bundle, LCP/TBT/CLS, Caching, Indizes, Speicher im Meeting): [`LEISTUNG.md`](LEISTUNG.md), Messung mit `tests/e2e/leistung.sh`.
+
 ---
 
 ## 0. Projekt-Setup

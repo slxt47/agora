@@ -218,7 +218,16 @@ export class Meeting {
         this.sparenAnwenden(pub);
         neuZeichnen(p);
       })
-      .on(RoomEvent.TrackUnsubscribed, (track, _pub, p) => { if (track.kind === Track.Kind.Audio) { track.detach().forEach((el) => el.remove()); this.rekorder?.audioAbgleichen(); } neuZeichnen(p); })
+      .on(RoomEvent.TrackUnsubscribed, (track, pub, p) => {
+        if (track.kind === Track.Kind.Audio) {
+          track.detach().forEach((el) => el.remove());
+          // Verlässt jemand das Meeting, hat livekit-client die Spur schon vorher gelöst (detach() liefert dann nichts) –
+          // das <audio> blieb sonst je Abgang im DOM liegen (Speicherleck, docs/LEISTUNG.md)
+          document.querySelectorAll(`#audio-ablage [data-sid="${CSS.escape(pub.trackSid)}"]`).forEach((el) => el.remove());
+          this.rekorder?.audioAbgleichen();
+        }
+        neuZeichnen(p);
+      })
       .on(RoomEvent.TrackMuted, (_pub, p) => { neuZeichnen(p); if (p.isLocal) this.steuerAktualisieren(); })
       .on(RoomEvent.TrackUnmuted, (_pub, p) => { neuZeichnen(p); if (p.isLocal) this.steuerAktualisieren(); })
       .on(RoomEvent.LocalTrackPublished, (pub) => { if (pub.source === Track.Source.Camera) effekte.anwenden(pub.track); this.buehne.sync(); neuZeichnen(r.localParticipant); this.steuerAktualisieren(); if (pub.source === Track.Source.Microphone) this.rekorder?.audioAbgleichen(); })

@@ -69,7 +69,10 @@ def menue_klick(seite, sel):
     """Konto: seltene Aktionen je Meeting stecken im „⋯“-Menü – erst das Menü öffnen, zu dem der Eintrag gehört."""
     seite.wait_for_selector(sel, state='attached')
     menue = seite.eval_on_selector(sel, "e => e.closest('[role=menu]').id")
-    seite.click(f'[aria-controls="{menue}"]')
+    knopf = f'[aria-controls="{menue}"]'
+    if seite.get_attribute(knopf, 'aria-expanded') != 'true':   # nur öffnen, wenn zu – ein zweiter Klick schlösse es
+        seite.click(knopf)
+    seite.wait_for_selector(sel, state='visible', timeout=5000)
     seite.click(sel)
 
 

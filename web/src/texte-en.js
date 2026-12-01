@@ -967,9 +967,14 @@ export const en = {
   'ui.kopieren': "Copy",
   'ui.mehrAktionen': "More actions: {titel}",
   // ==== Ende Block Oberfläche ====
-  // ==== Block Sprachwahl (Umbau 2026-12) ====
+  // ==== Block Meeting-Oberfläche + Sprachwahl (Umbau 2026-12) ====
+  'mtg.ansicht': "View",
+  'mtg.ansichtGalerie': "Gallery",
+  'mtg.ansichtSprecher': "Speaker",
+  'mtg.ansichtKnopf': "View: {ansicht} – choose view (G)",
+  'mtg.infoKurz': "Info",
   'sprache.label': "Language",
   'sprache.knopfVor': "Language:",
   'sprache.waehlen': "Choose language",
-  // ==== Ende Block Sprachwahl ====
+  // ==== Ende Block Meeting-Oberfläche + Sprachwahl ====
 };

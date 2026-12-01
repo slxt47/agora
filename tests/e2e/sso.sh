@@ -8,7 +8,7 @@ export APP_PORT=${APP_PORT:-8291} LK_PORT=${LK_PORT:-7900} DEX_PORT=${DEX_PORT:-
 export KI_PORT=${KI_PORT:-$((APP_PORT+5))}
 export COMPOSE_PROJECT_NAME="agora-sso-$APP_PORT"
 export LK_CONFIG="/tmp/agora-livekit-sso-$APP_PORT.yaml" DEX_CONFIG="/tmp/agora-dex-sso-$APP_PORT.yaml"
-sed -e "s/^port: 7980/port: $LK_PORT/; s/s/udp_port: 7982/udp_port: $((LK_PORT+2))/" livekit-test.yaml > "$LK_CONFIG"
+sed -e "s/^port: 7980/port: $LK_PORT/; s/udp_port: 7982/udp_port: $((LK_PORT+2))/" livekit-test.yaml > "$LK_CONFIG"
 sed -e "s/__DEX__/$DEX_PORT/g; s/__APP__/$APP_PORT/g" dex-test.yaml > "$DEX_CONFIG"
 chmod 644 "$LK_CONFIG" "$DEX_CONFIG"
 mkdir -p bilder

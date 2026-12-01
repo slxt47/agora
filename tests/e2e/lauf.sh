@@ -10,7 +10,7 @@ export APP_PORT=${APP_PORT:-8111} LK_PORT=${LK_PORT:-7980}
 export KI_PORT=${KI_PORT:-$((APP_PORT+5))}          # Fake-KI für die Zusammenfassung (startet browser_e2e.py)
 export COMPOSE_PROJECT_NAME="agora-test-$APP_PORT"
 export LK_CONFIG="/tmp/agora-livekit-test-$APP_PORT.yaml"
-sed -e "s/^port: 7980/port: $LK_PORT/; s/s/udp_port: 7982/udp_port: $((LK_PORT+2))/" livekit-test.yaml > "$LK_CONFIG"
+sed -e "s/^port: 7980/port: $LK_PORT/; s/udp_port: 7982/udp_port: $((LK_PORT+2))/" livekit-test.yaml > "$LK_CONFIG"
 chmod 644 "$LK_CONFIG"
 mkdir -p bilder
 docker compose -f docker-compose.test.yml up -d --build

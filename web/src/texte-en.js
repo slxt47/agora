@@ -967,4 +967,9 @@ export const en = {
   'ui.kopieren': "Copy",
   'ui.mehrAktionen': "More actions: {titel}",
   // ==== Ende Block Oberfläche ====
+  // ==== Block Sprachwahl (Umbau 2026-12) ====
+  'sprache.label': "Language",
+  'sprache.knopfVor': "Language:",
+  'sprache.waehlen': "Choose language",
+  // ==== Ende Block Sprachwahl ====
 };

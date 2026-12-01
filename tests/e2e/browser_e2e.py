@@ -57,6 +57,22 @@ def warten_js(seite, ausdruck, sekunden=10):
     raise AssertionError(f'Zeitüberschreitung: {ausdruck}')
 
 
+
+def anmelde_dialog(seite):
+    """Startseite: Anmelden/Registrieren stehen seit dem Umbau (slxt.dev-Stil) in einem Dialog – „Anmelden“ oben rechts öffnet ihn."""
+    if not seite.is_visible('#anmelde-dialog'):
+        seite.click('#kopf-anmelden')
+    seite.wait_for_selector('#anmelde-dialog[open]')
+
+
+def menue_klick(seite, sel):
+    """Konto: seltene Aktionen je Meeting stecken im „⋯“-Menü – erst das Menü öffnen, zu dem der Eintrag gehört."""
+    seite.wait_for_selector(sel, state='attached')
+    menue = seite.eval_on_selector(sel, "e => e.closest('[role=menu]').id")
+    seite.click(f'[aria-controls="{menue}"]')
+    seite.click(sel)
+
+
 def beobachten(page, wer):
     page.on('pageerror', lambda e: fehler.append(f'[{wer}] pageerror: {e}'))
     page.on('console', lambda m: m.type == 'error' and not BEKANNT(m.text) and fehler.append(f'[{wer}] console: {m.text}'))
@@ -84,6 +100,7 @@ with sync_playwright() as p:
         caches = hp.evaluate("caches.keys()")
         print('Service Worker:', sw, '| Caches:', caches)
         if not sw or not sw.endswith('/sw.js') or not any(c.startswith('agora-') for c in caches): fehler.append('Service Worker fehlt')
+        anmelde_dialog(hp)
         hp.click('#tab-registrieren')
         hp.fill('#f-registrieren [name=name]', 'Florian Test')
         hp.fill('#f-registrieren [name=email]', 'host@example.com')
@@ -104,7 +121,7 @@ with sync_playwright() as p:
         hp.wait_for_selector('#liste-geplant li .name')
         hp.screenshot(path=OUT + '04-konto.png', full_page=True)
         # Kalender: Links je Meeting (Google/Outlook/Office 365/.ics) und privates Kalender-Abo im Profil
-        hp.click('#liste-geplant [data-kalender]')
+        menue_klick(hp, '#liste-geplant [data-kalender]')
         hp.wait_for_selector('dialog .kal-link')
         kal = hp.eval_on_selector_all('dialog .kal-link', 'els => els.map(e => e.href)')
         print('Kalender-Links:', [k.split('?')[0] for k in kal])
@@ -520,6 +537,7 @@ with sync_playwright() as p:
         hp.click('#abmelden')
         hp.wait_for_selector('#abgemeldet:not([hidden])')
         neuer_zeitschritt()
+        anmelde_dialog(hp)
         hp.fill('#f-anmelden [name=email]', 'host@example.com')
         hp.fill('#f-anmelden [name=passwort]', 'geheimespasswort1')
         hp.click('#f-anmelden button[type=submit]')
@@ -590,7 +608,7 @@ with sync_playwright() as p:
         r = hp.evaluate("""async () => (await (await fetch('/api/raeume', {method:'POST', headers:{'X-Agora':'1','Content-Type':'application/json'}, body: JSON.stringify({titel:'Webinar-Test'})})).json())""")
         wcode = r['raum']['code']
         hp.goto(B + '/konto')
-        hp.click(f'[data-webinar="{wcode}"]')
+        menue_klick(hp, f'[data-webinar="{wcode}"]')
         hp.wait_for_selector('dialog .webinar-form')
         hp.click('dialog label.schalter:has([name=an])')
         hp.click('dialog label.schalter:has([name=registrierung])')
@@ -968,6 +986,7 @@ with sync_playwright() as p:
         enp.screenshot(path=OUT + '40a-en-start.png')
         deutsch_rest(enp, 'Start')
         # API-Fehler auf Englisch
+        anmelde_dialog(enp)
         enp.fill('#f-anmelden [name=email]', 'niemand@example.com')
         enp.fill('#f-anmelden [name=passwort]', 'falschfalsch1')
         enp.click('#f-anmelden button[type=submit]')
@@ -1138,7 +1157,7 @@ with sync_playwright() as p:
         emb_code = emb['raum']['code']
         if hp.request.get(f'{B}/e/{emb_code}').status != 404: fehler.append('Einbetten: /e/ ohne Freigabe nicht 404')
         hp.goto(B + '/konto#meetings'); hp.reload()
-        hp.click(f'[data-einbetten="{emb_code}"]')
+        menue_klick(hp, f'[data-einbetten="{emb_code}"]')
         hp.wait_for_selector('dialog [name=herkuenfte]')
         hp.click('dialog label.schalter:has([name=erlaubt])')
         hp.fill('dialog [name=herkuenfte]', fremd)
@@ -1212,6 +1231,7 @@ window.addEventListener('message', function (e) {{ if (e.origin !== '{B}') windo
         em = br.new_context(viewport={'width': 1100, 'height': 800}, locale='en-US')
         emp = em.new_page(); beobachten(emp, 'org-emma')
         emp.goto(B + '/')
+        anmelde_dialog(emp)
         emp.fill('#f-anmelden [name=email]', 'emma@example.com')
         emp.fill('#f-anmelden [name=passwort]', 'geheimespasswort1')
         emp.click('#f-anmelden button[type=submit]')
@@ -1446,7 +1466,7 @@ window.addEventListener('message', function (e) {{ if (e.origin !== '{B}') windo
                             headers={**J, 'X-Teilnahme': zz['teilnahme']})
             time.sleep(0.3)
         hp.goto(B + '/konto#meetings'); hp.reload()
-        hp.click(f'[data-transkripte="{zcode}"]')
+        menue_klick(hp, f'[data-transkripte="{zcode}"]')
         hp.click(f'dialog [data-zusammenfassung="{zcode}"]')
         hp.wait_for_selector('dialog #zf-stichwort')
         hp.click('dialog #zf-stichwort')

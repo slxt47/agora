@@ -77,6 +77,13 @@ def pruefen(seite, lauf, ansicht, voll=False):
     seite.evaluate("window.slxtModus && window.slxtModus.setzen('dunkel')")
 
 
+def anmelde_dialog(seite):
+    """Startseite: Anmelden/Registrieren stehen in einem Dialog – „Anmelden“ oben rechts öffnet ihn."""
+    if not seite.is_visible('#anmelde-dialog'):
+        seite.click('#kopf-anmelden')
+    seite.wait_for_selector('#anmelde-dialog[open]')
+
+
 def code_aus(url):
     return url.split('/r/')[1].split('?')[0].split('#')[0]
 
@@ -88,6 +95,7 @@ def anmelden(seite, mail, name, neu):
         neu = False                                   # Konto gibt es schon (Instanz wiederverwendet)
         seite.goto(B + '/')
     if neu:
+        anmelde_dialog(seite)
         seite.click('#tab-registrieren')
         seite.fill('#f-registrieren [name=name]', name)
         seite.fill('#f-registrieren [name=email]', mail)
@@ -97,7 +105,8 @@ def anmelden(seite, mail, name, neu):
         mails = seite.request.get(B + '/api/test/posteingang').json()['mails']
         link = [re.search(r'https?://\S+bestaetigen\?t=[\w\-.]+', m['text']) for m in mails if mail in json.dumps(m)]
         seite.goto([l for l in link if l][-1].group(0))
-    elif seite.is_visible('#f-anmelden'):
+    elif seite.is_visible('#kopf-anmelden') or seite.is_visible('#f-anmelden'):
+        anmelde_dialog(seite)
         seite.fill('#f-anmelden [name=email]', mail)
         seite.fill('#f-anmelden [name=passwort]', 'geheimespasswort1')
         seite.click('#f-anmelden button[type=submit]')
@@ -115,6 +124,8 @@ def lauf(br, name, breite, hoehe, mobil, sprache, erster):
     hp.goto(B + '/')
     hp.wait_for_selector('#abgemeldet:not([hidden])')
     pruefen(hp, name, 'start')
+    anmelde_dialog(hp)
+    pruefen(hp, name, 'anmelden-dialog')
     hp.fill('#f-anmelden [name=email]', 'niemand@example.com')
     hp.fill('#f-anmelden [name=passwort]', 'falsch-falsch-1')
     hp.click('#f-anmelden button[type=submit]')
@@ -129,6 +140,10 @@ def lauf(br, name, breite, hoehe, mobil, sprache, erster):
     hp.wait_for_selector('#tab-meetings')
     time.sleep(0.6)
     pruefen(hp, name, 'konto-meetings', voll=True)
+    hp.click('#persoenlich .mehr-knopf')                    # „⋯“-Menü (Popover) offen prüfen
+    hp.wait_for_selector('.ausklapp:popover-open [role=menuitem]')
+    pruefen(hp, name, 'konto-mehr-menue')
+    hp.keyboard.press('Escape')
     hp.goto(B + '/konto#planen')
     hp.wait_for_selector('dialog.blatt')
     time.sleep(0.4)

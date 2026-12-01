@@ -142,7 +142,7 @@ with sync_playwright() as p:
     # ---- Startseite + PWA ----
     def startseite():
         hp.goto(B + '/')
-        hp.wait_for_selector('#tab-registrieren')
+        hp.wait_for_selector('#kopf-anmelden')
         sw = hp.evaluate("navigator.serviceWorker.ready.then(r => r.active && r.active.scriptURL)")
         warten_js(hp, '!!navigator.serviceWorker.controller', 15)
         if not sw or not sw.endswith('/sw.js'):
@@ -153,6 +153,8 @@ with sync_playwright() as p:
 
     # ---- Registrierung (Formular, Mail-Link) ----
     def registrieren():
+        if not hp.is_visible('#anmelde-dialog'):
+            hp.click('#kopf-anmelden')               # Anmelden/Registrieren im Dialog (Umbau slxt.dev-Stil)
         hp.click('#tab-registrieren')
         hp.fill('#f-registrieren [name=name]', 'Host Matrix')
         hp.fill('#f-registrieren [name=email]', MAIL)

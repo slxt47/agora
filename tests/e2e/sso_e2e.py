@@ -55,8 +55,16 @@ def ich(pg):
     return pg.evaluate("async () => (await (await fetch('/api/konto/ich')).json())")
 
 
+def anmelde_dialog(pg):
+    """Startseite: Anmelden (auch SSO-Knöpfe) steht in einem Dialog – „Anmelden“ oben rechts öffnet ihn."""
+    if not pg.is_visible('#anmelde-dialog'):
+        pg.click('#kopf-anmelden')
+    pg.wait_for_selector('#anmelde-dialog[open]')
+
+
 def anmelden_mit(pg, anbieter='google'):
     pg.goto(B + '/')
+    anmelde_dialog(pg)
     pg.wait_for_selector(f'button[data-anbieter={anbieter}]', timeout=10000)
     pg.click(f'button[data-anbieter={anbieter}]')
 
@@ -138,6 +146,7 @@ with sync_playwright() as p:
     ctx = br.new_context(locale='de-DE')
     pg = ctx.new_page()
     pg.goto(B + '/')
+    anmelde_dialog(pg)
     pg.fill('#f-anmelden [name=email]', 'chef@firma.example')
     pg.fill('#f-anmelden [name=passwort]', 'chef-agora-passwort-1')
     pg.click('#f-anmelden button[type=submit]')
@@ -162,6 +171,7 @@ with sync_playwright() as p:
 
     def firma_login(pg, email):
         pg.goto(B + '/')
+        anmelde_dialog(pg)
         pg.wait_for_selector('button[data-anbieter=firma]', timeout=10000)
         pg.click('button[data-anbieter=firma]')
         pg.fill('#f-firma [name=email]', email)
@@ -196,6 +206,7 @@ with sync_playwright() as p:
     ctx = br.new_context(locale='de-DE')
     pg = ctx.new_page()
     pg.goto(B + '/')
+    anmelde_dialog(pg)
     pg.click('button[data-anbieter=firma]')
     pg.fill('#f-firma [name=email]', 'mallory@fremd.example')
     pg.click('#f-firma button[type=submit]')
@@ -214,6 +225,7 @@ with sync_playwright() as p:
     ctx = br.new_context(locale='de-DE')
     pg = ctx.new_page()
     pg.goto(B + '/')
+    anmelde_dialog(pg)
     pg.fill('#f-anmelden [name=email]', 'chef@firma.example')
     pg.fill('#f-anmelden [name=passwort]', 'chef-agora-passwort-1')
     pg.click('#f-anmelden button[type=submit]')
@@ -225,6 +237,7 @@ with sync_playwright() as p:
     ctx = br.new_context(locale='de-DE')
     pg = ctx.new_page()
     pg.goto(B + '/')
+    anmelde_dialog(pg)
     pg.fill('#f-anmelden [name=email]', 'anna@firma.example')
     pg.fill('#f-anmelden [name=passwort]', 'anna-agora-passwort-1')
     pg.click('#f-anmelden button[type=submit]')

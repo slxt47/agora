@@ -14,7 +14,7 @@ export COMPOSE_PROJECT_NAME="agora-sicherheit-$APP_PORT"
 export LK_CONFIG="/tmp/agora-livekit-sicherheit-$APP_PORT.yaml"
 LKJS="$(cd ../../web && pwd)/node_modules/livekit-client/dist/livekit-client.umd.js"
 [ -f "$LKJS" ] || { echo "livekit-client fehlt – erst in web/ 'npm ci' ausführen"; exit 2; }
-sed -e "s/^port: 7980/port: $LK_PORT/; s/s/udp_port: 7982/udp_port: $((LK_PORT+2))/" \
+sed -e "s/^port: 7980/port: $LK_PORT/; s/udp_port: 7982/udp_port: $((LK_PORT+2))/" \
   ../e2e/livekit-test.yaml > "$LK_CONFIG"
 chmod 644 "$LK_CONFIG"
 C="docker compose -f ../e2e/docker-compose.test.yml -f docker-compose.sicherheit.yml"

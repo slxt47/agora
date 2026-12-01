@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")"
 export APP_PORT=${APP_PORT:-8281} LK_PORT=${LK_PORT:-7890}
 export COMPOSE_PROJECT_NAME="agora-neu-$APP_PORT" LK_CONFIG="/tmp/agora-livekit-neu-$APP_PORT.yaml" KI_PORT=$((APP_PORT+5))
-sed -e "s/^port: 7980/port: $LK_PORT/; s/s/udp_port: 7982/udp_port: $((LK_PORT+2))/" livekit-test.yaml > "$LK_CONFIG"
+sed -e "s/^port: 7980/port: $LK_PORT/; s/udp_port: 7982/udp_port: $((LK_PORT+2))/" livekit-test.yaml > "$LK_CONFIG"
 chmod 644 "$LK_CONFIG"; mkdir -p bilder; rm -f bereit wieder
 docker compose -f docker-compose.test.yml up -d --build >/dev/null 2>&1
 trap 'docker compose -f docker-compose.test.yml down -v >/dev/null 2>&1; rm -f "$LK_CONFIG" bereit wieder' EXIT

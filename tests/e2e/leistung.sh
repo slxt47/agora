@@ -11,7 +11,7 @@ export APP_PORT=${APP_PORT:-8141} LK_PORT=${LK_PORT:-7950}
 export KI_PORT=${KI_PORT:-$((APP_PORT+5))}
 export COMPOSE_PROJECT_NAME="agora-leistung-$APP_PORT"
 export LK_CONFIG="/tmp/agora-livekit-leistung-$APP_PORT.yaml"
-sed -e "s/^port: 7980/port: $LK_PORT/; s/s/udp_port: 7982/udp_port: $((LK_PORT+2))/" livekit-test.yaml > "$LK_CONFIG"
+sed -e "s/^port: 7980/port: $LK_PORT/; s/udp_port: 7982/udp_port: $((LK_PORT+2))/" livekit-test.yaml > "$LK_CONFIG"
 chmod 644 "$LK_CONFIG"
 mkdir -p bilder
 docker compose -f docker-compose.test.yml up -d --build

@@ -1,8 +1,11 @@
 # Android-App (Trusted Web Activity, mobil/android/): bei Tags android-v* bzw. von Hand.
 # Immer: Debug-APK. Mit den Secrets ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORT, ANDROID_KEY_ALIAS,
 # ANDROID_KEY_PASSWORT zusätzlich ein mit dem Upload-Schlüssel signiertes Release (AAB für die Play Console + APK)
-# samt SHA-256-Fingerabdruck im Job-Summary. Ergebnisse nur als Artefakte des Laufs: kein GitHub-Release,
-# kein Upload in den Play Store. Siehe docs/MOBIL.md.
+# samt SHA-256-Fingerabdruck im Job-Summary. Alles als Artefakte des Laufs.
+# Bei Tags android-v* legt der Job „release“ ein GitHub-Release „Agora Android <version>“ an: agora-<version>.apk +
+# SHA256SUMS – das signierte Release-APK, wenn es gebaut wurde, sonst das Debug-APK als Test-Build (Notizen aus
+# mobil/RELEASE-NOTES.md bzw. mobil/RELEASE-NOTES-DEBUG.md). Das AAB kommt nicht ins Release; kein Upload in den
+# Play Store. Siehe docs/MOBIL.md.
 name: Android
 on:
   workflow_dispatch:        # manuell (Build-Probe, ohne Tag/Release)
@@ -13,6 +16,11 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.name }}
+      signiert: ${{ steps.signatur.outputs.da }}
+      debug_sha256: ${{ steps.debug.outputs.sha256 }}
+      release_sha256: ${{ steps.pruefen.outputs.sha256 }}
     defaults:
       run: { working-directory: mobil/android }
     steps:
@@ -40,6 +48,18 @@ jobs:
         uses: gradle/actions/wrapper-validation@v4
       - name: Debug-APK bauen
         run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+      - name: Debug-APK prüfen, Fingerabdruck
+        id: debug
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          [ -s "$apk" ] || { echo "::error::app-debug.apk fehlt"; ls -R app/build/outputs; exit 1; }
+          # signiert mit dem Debug-Schlüssel, den Gradle in diesem Lauf frisch anlegt (~/.android/debug.keystore)
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/debug-certs.txt"
+          fp="$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/debug-certs.txt" | head -n1 \
+                | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')"
+          echo "$fp" | grep -Eq '^([0-9A-F]{2}:){31}[0-9A-F]{2}$' || { echo "::error::Fingerabdruck des Debug-APK nicht lesbar"; exit 1; }
+          echo "sha256=$fp" >> "$GITHUB_OUTPUT"
+          echo "Debug-APK: SHA-256 des Debug-Zertifikats \`$fp\`" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: agora-android-debug
@@ -79,6 +99,7 @@ jobs:
           AGORA_KEY_PASSWORT: ${{ secrets.ANDROID_KEY_PASSWORT }}
         run: ./gradlew --no-daemon bundleRelease assembleRelease
       - name: Signatur prüfen, Fingerabdruck ins Job-Summary
+        id: pruefen
         if: steps.signatur.outputs.da == '1'
         env:
           AGORA_KEYSTORE: ${{ runner.temp }}/agora-upload.jks
@@ -101,6 +122,7 @@ jobs:
           [ "$apk_fp" = "$(echo "$fp" | tr -d ':')" ] || { echo "::error::APK ist nicht mit dem Upload-Schlüssel signiert"; exit 1; }
           # AAB: JAR-Signatur prüfen
           jarsigner -verify "$aab" | grep -q 'jar verified' || { echo "::error::AAB-Signatur ungültig"; exit 1; }
+          echo "sha256=$fp" >> "$GITHUB_OUTPUT"
           {
             echo "## Android-Release $VER (versionCode $CODE)"
             echo
@@ -125,3 +147,80 @@ jobs:
       - name: Keystore löschen
         if: always()
         run: rm -f "$RUNNER_TEMP/agora-upload.jks"
+
+  # GitHub-Release nur bei Tags android-v*. Mit Signatur-Secrets: signiertes Release-APK. Ohne: Debug-APK als
+  # Test-Build (direkt installierbar, Adressleiste oben, jeder Lauf hat einen eigenen Debug-Schlüssel).
+  # Läuft der Job erneut, ersetzt er Dateien und Notizen des bestehenden Releases.
+  release:
+    needs: apk
+    if: startsWith(github.ref, 'refs/tags/android-v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VER: ${{ needs.apk.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            mobil/RELEASE-NOTES.md
+            mobil/RELEASE-NOTES-DEBUG.md
+          sparse-checkout-cone-mode: false
+      - name: Signiertes APK laden
+        if: needs.apk.outputs.signiert == '1'
+        uses: actions/download-artifact@v4
+        with:
+          name: agora-android-release-${{ needs.apk.outputs.version }}
+          path: geladen
+      - name: Debug-APK laden (keine Signatur-Secrets → Test-Build)
+        if: needs.apk.outputs.signiert != '1'
+        uses: actions/download-artifact@v4
+        with:
+          name: agora-android-debug
+          path: geladen
+      - name: APK, Prüfsummen und Notizen
+        env:
+          SIGNIERT: ${{ needs.apk.outputs.signiert }}
+          FP: ${{ needs.apk.outputs.signiert == '1' && needs.apk.outputs.release_sha256 || needs.apk.outputs.debug_sha256 }}
+        run: |
+          set -euo pipefail
+          echo "$VER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::Version '$VER' ist nicht X.Y.Z"; exit 1; }
+          echo "$FP" | grep -Eq '^([0-9A-F]{2}:){31}[0-9A-F]{2}$' || { echo "::error::Fingerabdruck fehlt"; exit 1; }
+          mapfile -t apks < <(find geladen -name '*.apk')
+          [ "${#apks[@]}" -eq 1 ] || { echo "::error::erwartet genau ein APK, gefunden: ${apks[*]:-keins}"; exit 1; }
+          if [ "$SIGNIERT" = 1 ]; then
+            vorlage=mobil/RELEASE-NOTES.md
+          else
+            vorlage=mobil/RELEASE-NOTES-DEBUG.md
+            echo "::notice::Keine Signatur-Secrets – das Release enthält das Debug-APK (Test-Build)."
+          fi
+          mkdir release
+          cp "${apks[0]}" "release/agora-$VER.apk"
+          (cd release && sha256sum -- "agora-$VER.apk" > SHA256SUMS && cat SHA256SUMS)
+          {
+            sed -e "s/{{VERSION}}/$VER/g" -e "s/{{SHA256}}/$FP/g" "$vorlage"
+            echo
+            echo '### SHA256SUMS'
+            echo
+            echo '```'
+            cat release/SHA256SUMS
+            echo '```'
+          } > "$RUNNER_TEMP/notizen.md"
+      - name: GitHub-Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          [ "$tag" = "android-v$VER" ] || { echo "::error::Tag $tag passt nicht zu $VER"; exit 1; }
+          titel="Agora Android $VER"
+          dateien=( "release/agora-$VER.apk" release/SHA256SUMS )
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::notice::Release $tag gibt es schon – Dateien und Notizen werden ersetzt"
+            gh release upload "$tag" "${dateien[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$tag" --title "$titel" --notes-file "$RUNNER_TEMP/notizen.md" --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" "${dateien[@]}" --title "$titel" --notes-file "$RUNNER_TEMP/notizen.md" \
+              --verify-tag --repo "$GITHUB_REPOSITORY"
+          fi
+          echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"

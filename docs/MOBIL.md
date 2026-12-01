@@ -55,9 +55,21 @@ GitHub Actions (`.github/workflows/android.yml`) baut bei einem Tag `android-v<v
   `assembleRelease` (APK zum direkten Installieren), signiert mit dem Upload-Schlüssel. Der Workflow prüft die Signatur
   (APK mit `apksigner`, AAB mit `jarsigner`), schreibt den SHA-256-Fingerabdruck ins **Job-Summary** und legt beides als
   Artefakt `agora-android-release-<version>` ab (90 Tage). Fehlen Secrets, steht im Lauf ein Hinweis
-  (`::notice::`) und nur das Debug-APK entsteht.
+  (`::notice::`) und nur das Debug-APK entsteht;
+- nur bei Tags `android-v*`: der Job `release` (`contents: write`) legt das **GitHub-Release** „Agora Android
+  <version>“ an – mit `agora-<version>.apk` (direkt installierbar) und `SHA256SUMS`:
+  - **mit Signatur-Secrets:** das signierte Release-APK, Notizen aus `mobil/RELEASE-NOTES.md`;
+  - **ohne (derzeit so gewollt, kein Signieren):** das **Debug-APK** als Test-Build, Notizen aus
+    `mobil/RELEASE-NOTES-DEBUG.md` und ein `::notice::` im Lauf. Ehrlich in den Notizen: nicht mit einem
+    Release-Schlüssel signiert, oben eine kleine Adressleiste (keine Domain-Bestätigung), Einladungslinks öffnen in
+    Chrome. Gradle legt den Debug-Schlüssel in jedem Lauf neu an – **jede Version hat einen anderen Schlüssel**, ein
+    Update geht nur per Deinstallieren + Neuinstallieren (Anmeldung bleibt, sie liegt in Chrome). Einen festen
+    Debug-Schlüssel ins Repo zu legen wäre unsicher (jeder könnte damit „Updates“ signieren) – deshalb nicht.
 
-Kein GitHub-Release, kein Upload in den Play Store – das Hochladen macht Florian von Hand.
+  Die Notizen (DE + EN) erklären „Unbekannte Apps installieren“ und Play Protect; der Job ersetzt `{{VERSION}}` und
+  `{{SHA256}}` (Fingerabdruck des Signaturzertifikats aus diesem Lauf, per `apksigner` geprüft) und hängt
+  `SHA256SUMS` an. Das AAB kommt **nicht** ins Release (nur Artefakt, für die Play Console). Ein erneuter Lauf ersetzt
+  Dateien und Notizen. Kein Upload in den Play Store – das macht Florian von Hand.
 
 | Secret | Inhalt |
 |---|---|
@@ -120,7 +132,9 @@ Alles andere ist vorbereitet; diese Schritte gehen nur mit Florians Konten und G
    den Dateien, nichts landet in der Shell-Historie). Prüfen: `gh secret list --repo slxt47/agora`.
 3. **Bauen:** Tag setzen und pushen – `git tag android-v1.0.0 && git push github android-v1.0.0`. Im Lauf unter
    *Actions → Android* das Artefakt `agora-android-release-1.0.0` laden (enthält `app-release.aab` und
-   `app-release.apk`); im Job-Summary steht der SHA-256 des Upload-Zertifikats (gleich `fingerabdruck.txt`).
+   `app-release.apk`); im Job-Summary steht der SHA-256 des Upload-Zertifikats (gleich `fingerabdruck.txt`). Das
+   signierte APK liegt außerdem im GitHub-Release. Gab es für die Version schon ein Release mit Debug-APK, eine neue
+   Version taggen statt den alten Lauf zu wiederholen – sonst trägt dieselbe Versionsnummer zwei verschiedene APKs.
 4. **Play Console:** Entwicklerkonto (einmalig 25 USD, Identitätsprüfung), App anlegen (Name „Agora – Videokonferenzen“,
    Standardsprache Deutsch, App, kostenlos). Bei neuen privaten Entwicklerkonten verlangt Google vor der Produktion einen
    **geschlossenen Test** (mindestens 12 Testende, 14 Tage) – also zuerst unter *Testen → Geschlossener Test* einen
@@ -134,7 +148,8 @@ Alles andere ist vorbereitet; diese Schritte gehen nur mit Florians Konten und G
    ```
    App neu starten, prüfen: `curl https://agora.slxt.dev/.well-known/assetlinks.json` und Googles
    [Statement List Tester](https://developers.google.com/digital-asset-links/tools/generator). Erst dann öffnet die
-   App ohne Adressleiste (gilt für die Play-Version **und** das Release-APK aus dem Artefakt).
+   App ohne Adressleiste (gilt für die Play-Version **und** das signierte Release-APK aus Artefakt bzw. GitHub-Release;
+   Debug-Test-Builds zeigen die Adressleiste immer).
 6. **Store-Eintrag:** *Wachsen → Store-Präsenz → Hauptstore-Eintrag*: Texte aus
    `mobil/store/metadata/android/de-DE/` (Übersetzung en-US hinzufügen und die englischen Dateien nehmen), Symbol,
    Feature-Grafik und Telefon-Screenshots aus `images/`. Kategorie „Business“ oder „Kommunikation“, Kontakt-E-Mail,

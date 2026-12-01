@@ -1,6 +1,8 @@
-// Startseite: Beitreten per Code/Link, Anmelden / Registrieren / Passwort vergessen / Bestätigung erneut,
-// Sofort-Meeting für Angemeldete, Rückmeldung nach dem Bestätigungslink (?bestaetigt=1|0).
-import { $, api, ApiFehler, ichLaden, status, toast, beschaeftigt } from './common.js';
+// Startseite: Beitreten per Code/Link, Sofort-Meeting für Angemeldete, Rückmeldung nach dem Bestätigungslink (?bestaetigt=1|0).
+// Anmelden / Registrieren / Passwort vergessen / Bestätigung erneut / Zwei-Faktor / Konto verknüpfen stehen in einem
+// Dialog (#anmelde-dialog), den „Anmelden“ oben rechts öffnet – und alles, was eine Anmelde-Meldung braucht
+// (Bestätigungslink ungültig, Sitzung abgelaufen, Fehler vom Anbieter, ?aktion=neu ohne Konto).
+import { $, h, api, ApiFehler, ichLaden, status, toast, beschaeftigt } from './common.js';
 import { t } from './i18n.js';
 import { avatarFaerben, codeAusText, initialen } from './helfer.js';
 import { schluesselAusFragment } from './e2ee-schluessel.js';
@@ -14,15 +16,32 @@ const FORMULARE = ['f-anmelden', 'f-registrieren', 'f-vergessen', 'f-erneut', 'f
 let ich = null;
 let schritt = null;          // Zwei-Faktor: Passwort war richtig, Code fehlt noch
 
-function zeigen(id) {
+const dialog = $('#anmelde-dialog');
+
+/** Ein Formular im Anmelde-Dialog zeigen (und den Dialog öffnen, falls er zu ist). */
+function zeigen(id, { oeffnen = true } = {}) {
   for (const f of FORMULARE) $('#' + f).hidden = f !== id;
   $('#status').hidden = true;
   const reg = id === 'f-registrieren';
   $('#tab-anmelden').setAttribute('aria-selected', String(!reg));
   $('#tab-registrieren').setAttribute('aria-selected', String(reg));
-  $('#' + id).querySelector('input')?.focus({ preventScroll: true });
+  $('#tab-anmelden').tabIndex = reg ? -1 : 0;
+  $('#tab-registrieren').tabIndex = reg ? 0 : -1;
+  if (!oeffnen) return;
+  if (!dialog.open) dialog.showModal();
+  $('#' + id).querySelector('input:not([hidden])')?.focus({ preventScroll: true });
 }
-const meldung = (text, art = 'err') => status($('#status'), text, art);
+/** Meldung zur Anmeldung: abgemeldet im Dialog (öffnet ihn), angemeldet als Mitteilung oben. */
+function meldung(text, art = 'err') {
+  if (ich) { toast(text, art === 'err' ? 'err' : art, { dauer: 7000 }); return; }
+  if (!dialog.open) zeigen('f-anmelden');
+  status($('#status'), text, art);
+}
+
+$('#kopf-anmelden').addEventListener('click', () => zeigen('f-anmelden'));
+$('#start-registrieren').addEventListener('click', () => zeigen('f-registrieren'));
+$('#anmelde-zu').addEventListener('click', () => dialog.close());
+dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });   // Klick auf den Hintergrund
 
 $('#tab-anmelden').addEventListener('click', () => zeigen('f-anmelden'));
 $('#tab-registrieren').addEventListener('click', () => zeigen('f-registrieren'));
@@ -61,6 +80,7 @@ senden('f-anmelden', async (f) => {
 
 function fertigAngemeldet(r) {
   if (weiter) { location.href = weiter; return; }
+  if (dialog.open) dialog.close();
   angemeldet(r.ich);
   toast(t('start.willkommen', { name: r.ich?.name || '' }), 'ok');
 }
@@ -145,16 +165,22 @@ codeFeld.addEventListener('paste', () => setTimeout(() => {
 function angemeldet(daten) {
   ich = daten;
   $('#angemeldet').hidden = !ich;
+  $('#start-kacheln').hidden = !ich;
   $('#abgemeldet').hidden = !!ich;
+  $('#kopf-anmelden').hidden = !!ich;
+  // Angemeldet ist „Neues Meeting“ der Haupt-Knopf, „Beitreten“ tritt zurück
+  $('#beitreten-start').classList.toggle('primary', !ich);
   const kopf = $('#kopf-konto');
   kopf.hidden = !ich;
-  if (!ich) { zeigen('f-anmelden'); return; }
+  if (!ich) { zeigen('f-anmelden', { oeffnen: false }); return; }
+  if (dialog.open) dialog.close();
   $('#status').hidden = true;
   $('#ich-name').textContent = ich.name;
   const av = $('#ich-avatar');
   av.textContent = initialen(ich.name);
   avatarFaerben(av, ich.farbe);
-  kopf.textContent = t('start.konto');
+  kopf.replaceChildren(h('span', { class: 'avatar mini', 'aria-hidden': 'true' }, initialen(ich.name)), t('start.konto'));
+  avatarFaerben(kopf.firstElementChild, ich.farbe);
   if (ich.persoenlicher_raum) {
     $('#persoenlich-link').href = `/r/${ich.persoenlicher_raum}`;
     $('#persoenlich-code').textContent = ich.persoenlicher_raum;

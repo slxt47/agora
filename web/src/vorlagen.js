@@ -3,6 +3,7 @@
 import { $, h, api, blatt, bestaetigen, beschaeftigt, toast, knopf, status, kopieren } from './common.js';
 import { t } from './i18n.js';
 import { icon } from './icons.js';
+import { mehrKnopf } from './ausklapp.js';
 import { minutenText } from './helfer.js';
 import './planung.css';
 
@@ -36,22 +37,29 @@ export async function vorlagenLaden() {
     vorlagen = (await api('/api/vorlagen')).vorlagen || [];
   } catch (e) { ul.replaceChildren(h('li', { class: 'leer' }, e.message)); return; }
   ul.replaceChildren();
-  if (!vorlagen.length) { ul.append(h('li', { class: 'leer' }, t('vorlage.keine'))); return; }
+  if (!vorlagen.length) {
+    ul.append(h('li', { class: 'leer' }, h('span', {}, t('vorlage.keine')),
+      h('div', { class: 'leer-aktion' }, knopf(t('html.neueVorlage'), { klasse: 'btn klein', symbol: 'plus', onclick: () => vorlageDialog() }))));
+    return;
+  }
   for (const v of vorlagen) ul.append(eintrag(v));
 }
 
 function eintrag(v) {
   const e = v.einstellungen;
-  return h('li', { 'data-vorlage': v.id },
-    h('div', { class: 'kopf' },
-      h('div', { class: 'symbol', html: icon('stern') }),
-      h('div', { class: 'text' }, h('span', { class: 'name' }, v.name), e.titel ? h('span', { class: 'info' }, e.titel) : null)),
-    h('div', { class: 'zeile' }, vorlageMerkmale(e).map((x) => h('span', { class: 'marker' }, x))),
+  return h('li', { 'data-vorlage': v.id, class: 'raum-zeile' },
+    h('div', { class: 'raum-info' },
+      h('div', { class: 'kopf' },
+        h('div', { class: 'symbol', html: icon('stern') }),
+        h('div', { class: 'text' }, h('span', { class: 'name' }, v.name), e.titel ? h('span', { class: 'info' }, e.titel) : null)),
+      h('div', { class: 'zeile' }, vorlageMerkmale(e).map((x) => h('span', { class: 'marker' }, x)))),
     h('div', { class: 'aktionen' },
       knopf(t('vorlage.sofort'), { klasse: 'btn primary klein', symbol: 'video', onclick: (ev) => sofort(ev.currentTarget, v) }),
       knopf(t('konto.planen'), { klasse: 'btn klein', symbol: 'kalender', onclick: () => planenRueckruf(v) }),
-      knopf(t('konto.bearbeiten'), { klasse: 'btn klein', symbol: 'stift', onclick: () => vorlageDialog(v) }),
-      knopf(t('konto.loeschen'), { klasse: 'btn klein gefahr', symbol: 'muell', onclick: () => loeschen(v) })));
+      mehrKnopf(t('ui.mehrAktionen', { titel: v.name }), [
+        knopf(t('konto.bearbeiten'), { symbol: 'stift', onclick: () => vorlageDialog(v) }),
+        '-',
+        knopf(t('konto.loeschen'), { klasse: 'btn gefahr', symbol: 'muell', onclick: () => loeschen(v) })])));
 }
 
 function sofort(el, v) {

@@ -2,8 +2,9 @@
 //  • Hell/Dunkel kommt aus /modus.js (slxt-Standard: dunkel, Wahl in localStorage „modus“). Wir ersetzen nur die
 //    Animation des Schalters durch die Kreisblende vom Schalter aus (View Transitions, 0,6 s); ohne Unterstützung oder
 //    bei „Bewegung reduzieren“ wechselt modus.js sofort.
-//  • Himmel wie auf slxt.org: Sterne (dunkel) + seltene Sternschnuppen. Im Meeting ruht der Himmel (ruhe(true)).
-//  • Sprache: Schalter DE/EN neben Hell/Dunkel, Konto-Sprache für Angemeldete (ADR 0006)
+//  • Himmel wie auf slxt.dev (himmel.js): Nebel, zwei Sternlagen, Funkeln, Sternschnuppen. Im Meeting ruht er (ruhe(true)).
+//  • Bewegung (bewegung.js): Auftauchen beim Scrollen, Seiten-/Ansichtswechsel – eine Kurve, 200/400/700 ms, nur transform/opacity.
+//  • Sprache: Wahl „Deutsch ▾“/„English ▾“ (zeigt die aktuelle Sprache) neben Hell/Dunkel, Konto-Sprache für Angemeldete (ADR 0006)
 //  • Fehler-Monitoring: JS-Fehler und API-Antworten ≥ 500 gehen (gesäubert) an /api/fehlerbericht (fehlerbericht.js).
 //  • API-Helfer (X-Agora gegen CSRF, Accept-Language = aktive Sprache → Fehlermeldungen in dieser Sprache), Upload mit Fortschritt, Toasts, Dialoge, DOM-Helfer.
 import './app.css';
@@ -11,6 +12,9 @@ import { t, seiteUebersetzen, aktuelleSprache, spracheWechseln, SPRACHEN } from 
 import { icon } from './icons.js';
 import { pwaStarten } from './pwa.js';
 import { fehlerMonitoringStarten, apiFehlerMelden } from './fehlerbericht.js';
+import { himmelRuhe } from './himmel.js';
+import { bewegungStarten } from './bewegung.js';
+import { ausklappMenue, menuePunkt } from './ausklapp.js';
 
 const d = document.documentElement;
 const ruhig = matchMedia('(prefers-reduced-motion: reduce)');
@@ -35,77 +39,9 @@ window.addEventListener('click', (e) => {
   vt.finished.catch(() => {}).finally(() => d.classList.remove('kreis-wechsel', 'modus-wechsel'));
 }, true);
 
-// ---------------------------------------------------------------- Himmel
-const himmel = document.querySelector('.sky');
-const sternCanvas = himmel?.querySelector('canvas');
-const meteorBox = himmel?.querySelector('.meteors');
-let stille = false;
-
-function sterne() {
-  if (!sternCanvas) return;
-  const dpr = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
-  sternCanvas.width = w * dpr; sternCanvas.height = h * dpr;
-  const c = sternCanvas.getContext('2d');
-  c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  c.clearRect(0, 0, w, h);
-  const n = Math.round((w * h) / 5200);
-  for (let i = 0; i < n; i++) {
-    const rad = Math.random() < 0.08 ? 1.3 : Math.random() * 0.8 + 0.3;
-    c.globalAlpha = 0.25 + Math.random() * 0.65;
-    c.fillStyle = Math.random() < 0.15 ? '#cdd8ff' : '#ffffff';
-    c.beginPath(); c.arc(Math.random() * w, Math.random() * h * 0.92, rad, 0, Math.PI * 2); c.fill();
-  }
-  sternCanvas.dataset.gemalt = '1';
-}
-const istDunkel = () => (window.slxtModus?.get?.() ?? 'dunkel') === 'dunkel';
-if (istDunkel()) sterne();
-addEventListener('modus', () => { if (istDunkel() && !sternCanvas?.dataset.gemalt) sterne(); });
-let rt = 0;
-addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (sternCanvas?.dataset.gemalt) sterne(); }, 250); });
-
-/** Eine Sternschnuppe (wie slxt.org): nur transform/opacity, läuft auf der GPU. */
-function sternschnuppe(x0, y0) {
-  if (!meteorBox || ruhig.matches || stille || document.hidden) return;
-  const W = innerWidth, H = innerHeight;
-  const len = 80 + Math.random() * 150;
-  const dir = x0 === undefined ? (Math.random() < 0.5 ? 1 : -1) : (x0 < W / 2 ? 1 : -1);
-  const ang = ((14 + Math.random() * 26) * Math.PI) / 180;
-  const dist = Math.max(W, H) * (0.22 + Math.random() * 0.25);
-  if (x0 === undefined) { x0 = dir > 0 ? Math.random() * W * 0.65 : W * 0.35 + Math.random() * W * 0.65; y0 = Math.random() * H * 0.42; }
-  const x1 = x0 + dir * Math.cos(ang) * dist, y1 = y0 + Math.sin(ang) * dist;
-  const deg = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
-  const el = document.createElement('i');
-  el.className = 'meteor';
-  el.style.width = len + 'px';
-  meteorBox.appendChild(el);
-  const at = (x, y, s) => `translate(${x - len}px, ${y - 1}px) rotate(${deg}deg) scaleX(${s})`;
-  const a = el.animate([
-    { transform: at(x0, y0, 0.3), opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0.9, offset: 0.65 },
-    { transform: at(x1, y1, 1), opacity: 0 },
-  ], { duration: 650 + Math.random() * 700, easing: 'cubic-bezier(.3, .55, .55, 1)' });
-  a.onfinish = a.oncancel = () => el.remove();
-}
-if (meteorBox) {
-  (function planen(erst) {
-    setTimeout(() => {
-      sternschnuppe();
-      if (Math.random() < 0.18) setTimeout(sternschnuppe, 200 + Math.random() * 700);
-      planen(false);
-    }, erst ? 1500 + Math.random() * 2500 : 3500 + Math.random() * 9000);
-  })(true);
-  // In den freien Himmel tippen = eigene Sternschnuppe (wie slxt.org)
-  addEventListener('click', (e) => {
-    if (stille || e.target.closest('.card, a, button, input, label, select, textarea, footer, .bar, dialog, .meeting, .lobby')) return;
-    sternschnuppe(e.clientX, e.clientY);
-  });
-}
-
-/** Ruhe (im Meeting): keine Schnuppen, keine Unschärfe – spart Akku/CPU neben dem Video. */
-export function ruhe(an) {
-  stille = an;
-  d.classList.toggle('ruhe', an);
-  if (an) meteorBox?.replaceChildren();
-}
+// ---------------------------------------------------------------- Himmel (himmel.js) + Bewegung (bewegung.js)
+/** Ruhe (im Meeting): keine Schnuppen, Funkeln/Nebel angehalten, keine Unschärfe – spart Akku/CPU neben dem Video. */
+export function ruhe(an) { himmelRuhe(an); }
 
 // ---------------------------------------------------------------- API
 
@@ -178,21 +114,27 @@ export async function spracheWaehlen(neu, { imKonto = angemeldet } = {}) {
   if (!spracheWechseln(neu)) toast(t('sprache.nichtGespeichert'), 'err');
 }
 
-// ---------------------------------------------------------------- Sprachschalter
-// Ein kleiner Knopf „EN“/„DE“ vor jedem Hell/Dunkel-Schalter in der Kopfzeile (.bar). Im Meeting (eigene Kopfleiste) nicht.
+// ---------------------------------------------------------------- Sprachwahl
+// „Deutsch ▾“ / „English ▾“ (zeigt die AKTUELLE Sprache, am Handy „DE ▾“) vor jedem Hell/Dunkel-Schalter in der
+// Kopfzeile (.bar); öffnet ein Menü mit beiden Sprachen. Im Meeting (eigene Kopfleiste) nicht.
+const SPRACH_NAMEN = { de: ['Deutsch', 'DE'], en: ['English', 'EN'] };
 function sprachSchalter() {
   for (const m of document.querySelectorAll('.bar [data-modus-schalter]')) {
     if (m.parentElement.querySelector('[data-sprach-schalter]')) continue;
-    const ziel = aktuelleSprache() === 'de' ? 'en' : 'de';
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'rund sprach-schalter';
-    b.dataset.sprachSchalter = ziel;
-    b.textContent = ziel.toUpperCase();
-    b.setAttribute('aria-label', `${ziel.toUpperCase()} – ${t('sprache.wechseln')}`);   // WCAG 2.5.3: sichtbarer Text im Namen
-    b.title = t('sprache.wechseln');
-    b.addEventListener('click', () => spracheWaehlen(ziel));
+    const jetzt = aktuelleSprache();
+    const b = h('button', { type: 'button', class: 'pille-link sprach-schalter', 'data-sprach-schalter': jetzt, title: t('ui.spracheWaehlen') },
+      h('span', { class: 'sprache-lang' }, SPRACH_NAMEN[jetzt][0]), h('span', { class: 'sprache-kurz' }, SPRACH_NAMEN[jetzt][1]),
+      h('span', { class: 'nur-sr' }, ` – ${t('ui.spracheWaehlen')}`));
+    b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
+    const menue = h('div', {}, SPRACHEN.map((s) => {
+      const p = menuePunkt(h('button', { type: 'button', lang: s, 'data-sprache': s, onclick: () => { if (s !== jetzt) spracheWaehlen(s); } }, SPRACH_NAMEN[s][0]));
+      p.setAttribute('role', 'menuitemradio');
+      p.setAttribute('aria-checked', String(s === jetzt));
+      return p;
+    }));
     m.before(b);
+    document.body.append(menue);
+    ausklappMenue(b, menue, { label: t('ui.sprache') });
   }
 }
 
@@ -319,4 +261,5 @@ export async function wachBleiben() {
 fehlerMonitoringStarten();
 seiteUebersetzen();
 sprachSchalter();
+bewegungStarten();
 pwaStarten();      // Service Worker, „Neue Version“, Installieren (siehe pwa.js)

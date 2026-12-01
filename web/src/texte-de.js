@@ -959,4 +959,16 @@ export const de = {
   'sso.entfernenText': "Alle Verknüpfungen mit dem Identity-Provider werden gelöscht. Mitglieder melden sich danach wieder mit Passwort an (ohne Passwort: über „Passwort vergessen“).",
   'sso.entfernt': "Firmen-Login entfernt.",
   // ==== Ende Block Anmeldung ====
+  // ==== Block Oberfläche (slxt.dev-Stil) ====
+  'html.oderMitCodeBeitreten': "oder mit Code beitreten",
+  'html.eigeneMeetingsStarten': "Eigene Meetings starten und planen?",
+  'html.kostenlosRegistrieren': "Kostenlos registrieren",
+  'html.angemeldetAls': "Angemeldet als",
+  'html.wasAgoraKann': "Was Agora kann",
+  'html.anmeldenOderRegistrieren': "Anmelden oder registrieren",
+  'ui.sprache': "Sprache",
+  'ui.spracheWaehlen': "Sprache wählen",
+  'ui.kopieren': "Kopieren",
+  'ui.mehrAktionen': "Weitere Aktionen: {titel}",
+  // ==== Ende Block Oberfläche ====
 };

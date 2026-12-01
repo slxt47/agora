@@ -955,4 +955,16 @@ export const en = {
   'sso.entfernenText': "All links to the identity provider are deleted. Members then sign in with their password again (without a password: via “Forgot password”).",
   'sso.entfernt': "Company sign-in removed.",
   // ==== Ende Block Anmeldung ====
+  // ==== Block Oberfläche (slxt.dev-Stil) ====
+  'html.oderMitCodeBeitreten': "or join with a code",
+  'html.eigeneMeetingsStarten': "Want to start and schedule your own meetings?",
+  'html.kostenlosRegistrieren': "Sign up for free",
+  'html.angemeldetAls': "Signed in as",
+  'html.wasAgoraKann': "What Agora can do",
+  'html.anmeldenOderRegistrieren': "Sign in or sign up",
+  'ui.sprache': "Language",
+  'ui.spracheWaehlen': "Choose language",
+  'ui.kopieren': "Copy",
+  'ui.mehrAktionen': "More actions: {titel}",
+  // ==== Ende Block Oberfläche ====
 };

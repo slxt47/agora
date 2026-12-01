@@ -3,6 +3,7 @@
 // Passwort ändern, Export, Konto löschen.
 import { $, h, api, ichLaden, toast, blatt, bestaetigen, kopieren, beschaeftigt, status, knopf } from './common.js';
 import { t, aktuelleSprache, spracheWechseln } from './i18n.js';
+import { mehrKnopf } from './ausklapp.js';
 import { icon } from './icons.js';
 import {
   avatarFaerben, initialen, zeitText, minutenText, wiederholungText, lokalZuUtc, utcZuLokal, groesseText, datumText, uhrzeitText,
@@ -75,23 +76,31 @@ function persoenlichZeigen(raum) {
   const box = $('#persoenlich');
   box.replaceChildren();
   if (!raum) { box.append(h('p', { class: 'leer' }, t('konto.keinPersoenlich'))); return; }
+  const link = raumLink(raum);
+  // Klar lesbarer Link als Karte mit Kopier-Knopf (statt rohem Textfeld); Seltenes steckt im „⋯“-Menü
   box.append(
     h('p', { class: 'sec klein' }, t('konto.persoenlichText')),
-    h('div', { class: 'link-feld oben' }, raumLink(raum)),
+    h('div', { class: 'link-karte oben' },
+      h('span', { class: 'link-symbol', html: icon('link') }),
+      h('span', { class: 'link-text' }, h('span', { class: 'link-host' }, link.replace(/^https?:\/\//, '').replace(/\/r\/.*$/, '/r/')),
+        h('b', { class: 'mono' }, raum.code), link.includes('#') ? h('span', { class: 'link-host' }, '#…') : null),
+      knopf(t('ui.kopieren'), { klasse: 'btn klein link-kopieren', symbol: 'kopie', title: t('konto.linkKopieren'), onclick: () => kopieren(link, t('konto.linkKopiert')) })),
     ...(merkmale(raum) ? [h('div', { class: 'oben' }, merkmale(raum))] : []),
     ...(qualitaetMarke(raum, zone()) ? [h('div', { class: 'oben' }, qualitaetMarke(raum, zone()))] : []),
     h('div', { class: 'aktionen oben' },
       h('a', { class: 'btn primary', href: `/r/${raum.code}` }, t('konto.starten')),
-      knopf(t('konto.linkKopieren'), { symbol: 'kopie', onclick: () => kopieren(raumLink(raum), t('konto.linkKopiert')) }),
-      knopf(t('konto.einladen'), { symbol: 'mail', onclick: () => einladenDialog(raum) }),
-      knopf(t('konto.einstellungen'), { symbol: 'zahnrad', onclick: () => planenDialog(raum, { persoenlich: true }) }),
-      webinarKnopf(raum, 'btn'),
-      transkriptKnopf(raum, 'btn'),
-      einbettenKnopf(raum, 'btn', meetingsLaden),
-      raum.dauer_chat ? knopf(t('dauerchat.leeren'), { klasse: 'btn gefahr', symbol: 'muell', onclick: async () => {
-        if (!await bestaetigen(t('dauerchat.leerenTitel'), t('dauerchat.leerenText'), { ja: t('dauerchat.leeren'), gefahr: true })) return;
-        await beschaeftigt(null, async () => { await api(`/api/raeume/${raum.code}/dauer-chat`, { methode: 'DELETE' }); toast(t('dauerchat.geleert'), 'ok'); });
-      } }) : null,
+      knopf(t('konto.einladen'), { klasse: 'btn', symbol: 'mail', onclick: () => einladenDialog(raum) }),
+      mehrKnopf(t('ui.mehrAktionen', { titel: t('html.persoenlicherRaum') }), [
+        knopf(t('konto.einstellungen'), { symbol: 'zahnrad', onclick: () => planenDialog(raum, { persoenlich: true }) }),
+        webinarKnopf(raum, 'btn'),
+        transkriptKnopf(raum, 'btn'),
+        einbettenKnopf(raum, 'btn', meetingsLaden),
+        raum.dauer_chat ? '-' : null,
+        raum.dauer_chat ? knopf(t('dauerchat.leeren'), { klasse: 'btn gefahr', symbol: 'muell', onclick: async () => {
+          if (!await bestaetigen(t('dauerchat.leerenTitel'), t('dauerchat.leerenText'), { ja: t('dauerchat.leeren'), gefahr: true })) return;
+          await beschaeftigt(null, async () => { await api(`/api/raeume/${raum.code}/dauer-chat`, { methode: 'DELETE' }); toast(t('dauerchat.geleert'), 'ok'); });
+        } }) : null,
+      ]),
     ),
   );
 }
@@ -99,8 +108,12 @@ function persoenlichZeigen(raum) {
 function listeZeigen(ul, raeume, vergangen) {
   ul.replaceChildren();
   if (!raeume.length) {
-    ul.append(h('li', { class: 'leer' }, vergangen ? t('konto.keineVergangenen') : t('konto.keineGeplanten'),
-      vergangen ? null : h('div', { class: 'oben' }, knopf(t('konto.planen'), { klasse: 'btn primary', symbol: 'kalender', onclick: () => planenDialog() }))));
+    // Leerzustand mit der nächsten sinnvollen Aktion
+    ul.append(h('li', { class: 'leer' },
+      h('span', {}, vergangen ? t('konto.keineVergangenen') : t('konto.keineGeplanten')),
+      h('div', { class: 'leer-aktion' }, vergangen
+        ? knopf(t('html.neuesMeeting'), { klasse: 'btn klein', symbol: 'video', onclick: (e) => sofortMeeting(e.currentTarget) })
+        : knopf(t('konto.planen'), { klasse: 'btn primary klein', symbol: 'kalender', onclick: () => planenDialog() }))));
     return;
   }
   for (const raum of raeume) ul.append(raumEintrag(raum, vergangen));
@@ -114,37 +127,44 @@ function raumEintrag(raum, vergangen) {
   if (g?.dauer_min) zeilen.push(minutenText(g.dauer_min));
   if (g) zeilen.push(wiederholungText(g));
   if (g?.zeitzone && g.zeitzone !== zone()) zeilen.push(t('konto.inZone', { zone: g.zeitzone.replace(/_/g, ' ') }));
-  const aktionen = h('div', { class: 'aktionen' },
-    h('a', { class: 'btn primary klein', href: `/r/${raum.code}` }, vergangen ? t('konto.erneutStarten') : t('konto.starten')),
-    knopf(t('konto.linkKopieren'), { klasse: 'btn klein', symbol: 'kopie', onclick: () => kopieren(raumLink(raum), t('konto.linkKopiert')) }),
-  );
-  if (!vergangen) {
-    aktionen.append(...[      // append(null) schriebe „null“ als Text (Sofort-Meeting ohne Kalender) – daher filtern
-      knopf(t('konto.einladen'), { klasse: 'btn klein', symbol: 'mail', onclick: () => einladenDialog(raum) }),
-      raum.kalender
-        ? knopf(t('kal.knopf'), { klasse: 'btn klein', symbol: 'kalender', 'data-kalender': raum.code, onclick: () => kalenderDialog(raum) })
-        : null,
-      knopf(t('konto.bearbeiten'), { klasse: 'btn klein', symbol: 'stift', onclick: () => planenDialog(raum) }),
-      knopf(t('vorlage.alsVorlage'), { klasse: 'btn klein', symbol: 'stern', onclick: () => alsVorlage(raum) }),
+  const titel = raum.titel || t('konto.ohneTitel');
+  // Sichtbar nur Starten + Link kopieren, alles andere im „⋯“-Menü (Tastatur: Pfeile, Esc, Fokus zurück)
+  const punkte = vergangen
+    ? [knopf(t('konto.chatverlauf'), { symbol: 'chat', onclick: () => verlaufDialog(raum) })]
+    : [
+      knopf(t('konto.einladen'), { symbol: 'mail', onclick: () => einladenDialog(raum) }),
+      raum.kalender ? knopf(t('kal.knopf'), { symbol: 'kalender', 'data-kalender': raum.code, onclick: () => kalenderDialog(raum) }) : null,
+      knopf(t('konto.bearbeiten'), { symbol: 'stift', onclick: () => planenDialog(raum) }),
+      knopf(t('vorlage.alsVorlage'), { symbol: 'stern', onclick: () => alsVorlage(raum) }),
       webinarKnopf(raum),
       transkriptKnopf(raum),
       einbettenKnopf(raum, 'btn klein', meetingsLaden),
-    ].filter(Boolean));
-  } else {
-    aktionen.append(knopf(t('konto.chatverlauf'), { klasse: 'btn klein', symbol: 'chat', onclick: () => verlaufDialog(raum) }));
-  }
-  aktionen.append(knopf(t('konto.loeschen'), { klasse: 'btn klein gefahr', symbol: 'muell', onclick: () => raumLoeschen(raum) }));
-  return h('li', {},
-    h('div', { class: 'kopf' },
-      h('div', { class: 'symbol', html: icon(vergangen ? 'uhr' : 'kalender') }),
-      h('div', { class: 'text' },
-        h('span', { class: 'name' }, raum.titel || t('konto.ohneTitel')),
-        h('span', { class: 'info' }, zeilen.join(' · ')),
-        h('span', { class: 'info mono' }, raum.code))),
-    g?.beschreibung ? h('p', { class: 'sec klein' }, g.beschreibung) : null,
-    merkmale(raum),
-    qualitaetMarke(raum, zone()),
+    ];
+  punkte.push('-', knopf(t('konto.loeschen'), { klasse: 'btn gefahr', symbol: 'muell', onclick: () => raumLoeschen(raum) }));
+  const aktionen = h('div', { class: 'aktionen' },
+    h('a', { class: 'btn primary klein', href: `/r/${raum.code}` }, vergangen ? t('konto.erneutStarten') : t('konto.starten')),
+    knopf(t('konto.linkKopieren'), { klasse: 'btn klein', symbol: 'kopie', onclick: () => kopieren(raumLink(raum), t('konto.linkKopiert')) }),
+    mehrKnopf(t('ui.mehrAktionen', { titel }), punkte));
+  return h('li', { class: 'raum-zeile' },
+    h('div', { class: 'raum-info' },
+      h('div', { class: 'kopf' },
+        h('div', { class: 'symbol', html: icon(vergangen ? 'uhr' : 'kalender') }),
+        h('div', { class: 'text' },
+          h('span', { class: 'name' }, titel),
+          zeilen.length ? h('span', { class: 'info' }, zeilen.join(' · ')) : null,
+          h('span', { class: 'info mono' }, raum.code))),
+      g?.beschreibung ? h('p', { class: 'sec klein' }, g.beschreibung) : null,
+      merkmale(raum),
+      qualitaetMarke(raum, zone())),
     aktionen);
+}
+
+/** Sofort-Meeting (Konto-Kopf und Leerzustände). */
+function sofortMeeting(knopfEl) {
+  return beschaeftigt(knopfEl, async () => {
+    const { raum } = await api('/api/raeume', { methode: 'POST', json: { titel: t('start.sofortTitel', { name: ich?.name || '' }) } });
+    location.href = `/r/${raum.code}`;
+  });
 }
 
 async function raumLoeschen(raum) {
@@ -504,10 +524,7 @@ $('#konto-loeschen').addEventListener('click', () => {
   });
 });
 
-$('#neues-meeting').addEventListener('click', (e) => beschaeftigt(e.currentTarget, async () => {
-  const { raum } = await api('/api/raeume', { methode: 'POST', json: { titel: t('start.sofortTitel', { name: ich?.name || '' }) } });
-  location.href = `/r/${raum.code}`;
-}));
+$('#neues-meeting').addEventListener('click', (e) => sofortMeeting(e.currentTarget));
 $('#planen-knopf').addEventListener('click', () => planenDialog());
 
 // ---------------------------------------------------------------- Start

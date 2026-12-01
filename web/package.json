@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Agora – Videokonferenzen im slxt-Design (Frontend)",
   "type": "module",
-  "license": "MIT",
+  "license": "Elastic-2.0",
   "author": "Florian Neubauer",
   "dependencies": {
     "@livekit/track-processors": "0.8.3",

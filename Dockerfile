@@ -35,7 +35,7 @@ EXPOSE 8110
 ARG AGORA_VERSION=""
 ENV AGORA_VERSION=${AGORA_VERSION}
 LABEL org.opencontainers.image.title="Agora" org.opencontainers.image.description="Videokonferenzen mit eigenem LiveKit" \
-      org.opencontainers.image.source="https://github.com/slxt47/agora" org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.source="https://github.com/slxt47/agora" org.opencontainers.image.licenses="Elastic-2.0"
 HEALTHCHECK --interval=60s --timeout=5s --start-period=15s --retries=3 \
   CMD ["python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8110/api/gesund', timeout=4).status == 200 else 1)"]
 CMD ["uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8110", "--workers", "1", "--no-access-log", "--no-server-header", "--timeout-keep-alive", "15"]

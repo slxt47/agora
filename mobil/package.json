@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Agora – Android-App als Trusted Web Activity (Projekt erzeugt mit Bubblewrap)",
-  "license": "MIT",
+  "license": "Elastic-2.0",
   "scripts": {
     "erzeugen": "node scripts/twa-erzeugen.js android ../web/public/manifest.webmanifest"
   },

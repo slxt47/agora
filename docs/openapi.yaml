@@ -10,7 +10,7 @@ info:
     Fehler: HTTP-Status + `{"fehler": "deutscher Text"}`. Zeiten in ISO 8601 UTC (`2030-01-07T08:00:00Z`).
     Grenzen: 120 Anfragen/min je Schlüssel (429 mit `Retry-After`), 30 ungültige Schlüssel/10 min je IP.
     Beispiele: docs/API-V1.md.
-  license: { name: MIT }
+  license: { name: Elastic License 2.0, identifier: Elastic-2.0 }
 servers:
   - url: https://agora.slxt.dev
 security:

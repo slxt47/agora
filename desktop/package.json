@@ -3,7 +3,7 @@
   "productName": "Agora",
   "version": "1.0.0",
   "description": "Agora – Videokonferenzen: Desktop-App (Electron-Hülle um agora.slxt.dev)",
-  "license": "MIT",
+  "license": "Elastic-2.0",
   "author": "slxt <fneubauer@slxt.org>",
   "homepage": "https://agora.slxt.dev",
   "private": true,

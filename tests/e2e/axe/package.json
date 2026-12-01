@@ -2,7 +2,7 @@
   "name": "agora-barriere",
   "private": true,
   "description": "axe-core für den Barrierefreiheits-Test (tests/e2e/barriere.sh) – wird nur im Test in die Seite injiziert, nie ausgeliefert",
-  "license": "MIT",
+  "license": "Elastic-2.0",
   "devDependencies": {
     "axe-core": "4.14.1"
   }

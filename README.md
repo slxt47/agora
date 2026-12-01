@@ -250,4 +250,19 @@ Objektspeicher gegen einen Wegwerf-MinIO: `sh tests/speicher/lauf.sh` (ohne MinI
 
 ## Lizenz
 
-MIT, siehe [LICENSE](LICENSE).
+Ab Agora 1.0.0 (der ersten Version nach Commit `4359ee4` auf `main`, 1. Dezember 2026) steht Agora unter der
+[Elastic License 2.0](LICENSE) – wie das Command Center seit 3.15.1. Alles, was bis einschließlich Commit `4359ee4`
+veröffentlicht wurde, ist unter der MIT-Lizenz erschienen und bleibt es.
+
+- **Erlaubt:** Agora selbst hosten (privat, im Verein, in der Firma – auch für Meetings mit Gästen), den Code lesen,
+  ändern und für eigene Zwecke anpassen.
+- **Nicht erlaubt:** Agora als gehosteten oder verwalteten Dienst für Dritte anbieten, die Lizenzprüfung entfernen,
+  verändern oder umgehen, Lizenz- und Urheberhinweise entfernen.
+
+Selbst installieren mit Lizenzschlüssel: [agora.slxt.org](https://agora.slxt.org) bzw.
+[github.com/slxt47/agora-server](https://github.com/slxt47/agora-server). Die Lizenzprüfung (`app/lizenz.py`) ist nur dort
+aktiv und überträgt einmal am Tag nur Schlüssel, eine anonyme Server-Kennung und die Version (docs/BETRIEB.md).
+
+<sub>🇬🇧 From Agora 1.0.0 on (the first version after commit `4359ee4`), Agora is licensed under the Elastic License 2.0:
+self-hosting and adapting it for your own purposes is allowed; offering it to third parties as a hosted service and
+removing or circumventing the license check are not. Everything up to and including `4359ee4` remains MIT.</sub>

@@ -97,7 +97,8 @@ test('Begrenzer: Stoß, Nachfüllen, Missbrauch', () => {
   assert.equal(tasten, F.GRENZEN.tastenStoss);
 });
 
-test('xdotool-Adapter: feste Argumente ohne Shell', async () => {
+// xdotool gibt es nur unter Linux; der Test legt ein Shell-Skript als Attrappe an (läuft unter Windows nicht)
+test('xdotool-Adapter: feste Argumente ohne Shell', { skip: process.platform === 'win32' && 'nur Linux/macOS' }, async () => {
   const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
   const ordner = fs.mkdtempSync(path.join(os.tmpdir(), 'agora-xdo-'));
   const log = path.join(ordner, 'log');

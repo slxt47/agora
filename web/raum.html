@@ -47,11 +47,15 @@
             <button class="steuer-rund" type="button" id="lobby-effekte"></button>
             <button class="steuer-rund" type="button" id="lobby-audio"></button>
           </div>
-          <div class="pegel" aria-hidden="true"><i id="pegel"></i></div>
+          <div class="pegel" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span class="pegel-bahn"><i id="pegel"></i></span></div>
         </div>
         <div class="status oben" id="geraete-status" role="alert" hidden></div>
-        <details class="geraete-klappe oben" id="geraete-klappe">
-          <summary><span class="geraete-titel" data-t="html.geraeteUndTon">Geräte &amp; Ton</span><span class="geraete-kurz sec klein" id="geraete-kurz"></span></summary>
+        <details class="geraete-klappe" id="geraete-klappe">
+          <summary>
+            <span class="geraete-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span>
+            <span class="geraete-text"><span class="geraete-titel" data-t="lobby.geraeteUndTon">Geräte &amp; Ton</span><span class="geraete-kurz" id="geraete-kurz"></span></span>
+            <span class="geraete-pfeil" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+          </summary>
           <div class="formular geraete">
             <label class="feld"><span data-t="html.kamera">Kamera</span><select id="wahl-kamera"></select></label>
             <label class="feld"><span data-t="html.mikrofon">Mikrofon</span><select id="wahl-mikrofon"></select></label>
@@ -65,25 +69,26 @@
         <h2 data-t="html.meeting">Meeting</h2>
         <h1 id="raum-titel" class="grad">…</h1>
         <p class="sec" id="raum-info"></p>
-        <p class="zeile oben" id="raum-merkmale"></p>
-        <form class="formular oben" id="f-beitritt" novalidate>
+        <p class="zeile" id="raum-merkmale"></p>
+        <form class="formular" id="f-beitritt" novalidate>
           <label class="feld"><span data-t="html.deinName">Dein Name</span><input name="name" autocomplete="name" maxlength="60" required enterkeyhint="go"><small id="name-hinweis" data-t="html.soSehenDichDie">So sehen dich die anderen.</small></label>
           <label class="feld" id="feld-passcode" hidden><span data-t="html.passcode">Passcode</span><input name="passcode" autocomplete="off" maxlength="32" spellcheck="false" autocapitalize="none" enterkeyhint="go"><small data-t="html.stehtInDerEinladung">Steht in der Einladung.</small></label>
           <label class="feld" id="feld-schluessel" hidden><span data-t="html.schluesselEndeZuEnde">Schlüssel (Ende-zu-Ende-Verschlüsselung)</span><input name="schluessel" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" enterkeyhint="go"><small data-t="html.stehtImEinladungslinkNach">Steht im Einladungslink nach „#k=“. Du kannst auch den ganzen Link einfügen.</small></label>
           <div id="feld-e2ee" hidden></div>
           <button class="btn primary gross" type="submit" id="beitreten-knopf" data-t="html.beitreten">Beitreten</button>
         </form>
-        <div class="status oben" id="beitritt-status" role="alert" hidden></div>
-        <p class="sec klein oben" data-t-html="html.mitDemBeitrittWerden">Mit dem Beitritt werden Bild und Ton an die anderen Teilnehmenden übertragen. Aufnahmen sind für alle sichtbar angekündigt. Mehr unter <a href="https://slxt.org/datenschutz/#agora">Datenschutz</a>.</p>
+        <div class="status" id="beitritt-status" role="alert" hidden></div>
+        <p class="sec klein lobby-hinweis" data-t-html="html.mitDemBeitrittWerden">Mit dem Beitritt werden Bild und Ton an die anderen Teilnehmenden übertragen. Aufnahmen sind für alle sichtbar angekündigt. Mehr unter <a href="https://slxt.org/datenschutz/#agora">Datenschutz</a>.</p>
       </section>
     </div>
 
     <section class="card warte-karte ansicht-rein" id="v-warten" hidden aria-live="polite">
-      <div class="warte-puls" aria-hidden="true"><svg viewBox="0 0 64 64"><use href="#ag-logo"/></svg></div>
-      <h1 data-t-html="html.gleichGehtSLos">Gleich geht’s los<span class="punkt">.</span></h1>
+      <div class="warte-puls" aria-hidden="true"><i></i><i></i><svg viewBox="0 0 64 64"><use href="#ag-logo"/></svg></div>
+      <h1 class="grad" data-t-html="html.gleichGehtSLos">Gleich geht’s los<span class="punkt">.</span></h1>
+      <p class="warte-raum" id="warte-raum"></p>
       <p class="sec" id="warte-text" data-t="html.duBistImWarteraum">Du bist im Warteraum. Der Host lässt dich gleich herein.</p>
-      <p class="sec klein oben" id="warte-zeit"></p>
-      <div class="knoepfe oben"><button class="btn" type="button" id="warten-abbrechen" data-t="html.wartenAbbrechen">Warten abbrechen</button></div>
+      <p class="warte-zeit" id="warte-zeit"></p>
+      <div class="knoepfe"><button class="btn" type="button" id="warten-abbrechen" data-t="html.wartenAbbrechen">Warten abbrechen</button></div>
     </section>
 
     <section class="card ende-karte ansicht-rein" id="v-ende" hidden>

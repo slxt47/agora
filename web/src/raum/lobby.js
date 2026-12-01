@@ -47,6 +47,7 @@ export class Lobby {
     this.schleife = 0;
     this.videoEl = $('#vorschau-video');
     this.aktiv = true;
+    this.vonSelbstOffen = false;
     this.geraeteNeu = () => this.geraeteFuellen();
   }
 
@@ -116,7 +117,7 @@ export class Lobby {
     const tick = () => {
       if (!this.aktiv) return;
       const v = this.micAn && this.analyse ? this.analyse.calculateVolume() : 0;
-      balken.style.width = `${Math.min(100, Math.round(v * 260))}%`;
+      balken.style.transform = `scaleX(${Math.min(1, v * 2.6).toFixed(3)})`;      // nur transform (kein Layout je Bild)
       this.schleife = requestAnimationFrame(tick);
     };
     tick();
@@ -127,7 +128,31 @@ export class Lobby {
     const s = $('#geraete-status');
     s.hidden = !texte.length;
     if (texte.length) { s.className = 'status warn oben'; s.textContent = texte.join(' '); }
+    if (texte.length) this.klappeAuf();       // Geräte-Fehler: „Geräte & Ton“ gleich offen zeigen
     this.knoepfe();
+  }
+
+  /** „Geräte & Ton“ aufklappen (bei Fehlern oder fehlenden Geräten) – nur einmal von selbst, danach entscheidet man selbst. */
+  klappeAuf() {
+    const k = $('#geraete-klappe');
+    if (!k || this.vonSelbstOffen) return;
+    this.vonSelbstOffen = true;
+    k.open = true;
+  }
+
+  /** Kurzfassung im zugeklappten „Geräte & Ton“: welche Kamera, welches Mikrofon – oder aus / nicht verfügbar. */
+  kurzfassung() {
+    const el = $('#geraete-kurz');
+    if (!el) return;
+    const name = (sel) => (sel?.disabled ? '' : sel?.selectedOptions?.[0]?.textContent?.trim() || '').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)$/i, '');   // USB-Kennung weg
+    const teil = (an, track, fehler, sel, schluessel) => {
+      const wert = fehler ? t('lobby.fehlt') : (an && track ? name(sel) || t('lobby.an') : t('lobby.aus'));
+      return h('span', { class: `geraete-teil${fehler ? ' warn' : ''}${an && track && !fehler ? '' : ' aus'}` }, t(schluessel, { name: wert }));
+    };
+    el.replaceChildren(
+      teil(this.micAn, this.audioTrack, this.fehler.mikrofon, $('#wahl-mikrofon'), 'lobby.kurzMikro'),
+      teil(this.camAn, this.videoTrack, this.fehler.kamera, $('#wahl-kamera'), 'lobby.kurzKamera'),
+    );
   }
 
   knoepfe() {
@@ -141,6 +166,8 @@ export class Lobby {
     cam.setAttribute('aria-label', this.camAn ? t('steuer.camAus') : t('steuer.camAn'));
     cam.title = cam.getAttribute('aria-label');
     $('#vorschau').classList.toggle('mit-video', !!(this.camAn && this.videoTrack));
+    $('#vorschau').classList.toggle('mic-aus', !(this.micAn && this.audioTrack));
+    this.kurzfassung();
     const fx = $('#lobby-effekte');
     fx.innerHTML = icon('hintergrund');
     fx.setAttribute('aria-label', t('effekte.knopf')); fx.title = t('effekte.knopf');
@@ -185,6 +212,7 @@ export class Lobby {
     geraeteMerken({ [art]: id });
     if (art === 'videoinput' && this.videoTrack) await this.videoTrack.setDeviceId(id).catch(() => {});
     if (art === 'audioinput' && this.audioTrack) { await this.audioTrack.setDeviceId(id).catch(() => {}); this.pegelStarten(); }
+    this.kurzfassung();
   }
 
   async geraeteFuellen() {
@@ -195,12 +223,15 @@ export class Lobby {
       sel.replaceChildren(...(liste.length ? liste : [{ deviceId: '', label: leerText }]).map((d, i) =>
         h('option', { value: d.deviceId, selected: d.deviceId === this.wahl[art] }, d.label || `${leerText} ${i + 1}`)));
       sel.disabled = !liste.length;
+      return liste.length;
     };
-    await Promise.all([
+    const [kameras, mikrofone] = await Promise.all([
       fuellen($('#wahl-kamera'), 'videoinput', t('geraet.kamera')),
       fuellen($('#wahl-mikrofon'), 'audioinput', t('geraet.mikrofon')),
       supportsAudioOutputSelection() ? fuellen($('#wahl-lautsprecher'), 'audiooutput', t('geraet.lautsprecher')) : null,
     ]);
+    if (!kameras || !mikrofone) this.klappeAuf();      // kein Gerät gefunden → Auswahl gleich zeigen
+    this.kurzfassung();
   }
 
   /** Kurzer Zweiklang über den gewählten Lautsprecher. */

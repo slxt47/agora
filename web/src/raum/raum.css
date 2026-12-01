@@ -23,32 +23,7 @@
   --sprecher: #138a3d;
 }
 
-/* ---------------------------------------------------------------- Lobby */
-.lobby { display: grid; gap: var(--gap); }
-@media (min-width: 900px) { .lobby { grid-template-columns: 1.35fr 1fr; align-items: start; } }
-.vorschau { position: relative; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: var(--kachel-bg); }
-.vorschau video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
-.vorschau-avatar { position: absolute; inset: 0; display: grid; place-items: center; }
-.vorschau-avatar span { width: clamp(64px, 22%, 120px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
-  font: 700 clamp(1.4rem, 5vw, 2.4rem)/1 var(--display); color: #fff; background: #6d4aff; }
-.vorschau.mit-video .vorschau-avatar { display: none; }
-.vorschau-leiste { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 12px; }
-.steuer-rund { width: 52px; height: 52px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
-  background: rgba(20, 22, 40, .72); color: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .35); transition: transform .15s ease, background .2s; }
-.steuer-rund:hover { background: rgba(40, 42, 70, .85); }
-.steuer-rund:active { transform: scale(.94); }
-.steuer-rund[aria-pressed="false"] { background: var(--aus); }
-.steuer-rund svg { width: 22px; height: 22px; }
-.pegel { position: absolute; left: 14px; right: 14px; top: 14px; height: 6px; border-radius: 99px; background: rgba(0, 0, 0, .35); overflow: hidden; }
-.pegel i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3ddc6f, #b6f36a); border-radius: inherit; transition: width .08s linear; }
-.geraete .feld select { min-height: 44px; }
-.beitritt-karte h1 { font-size: clamp(1.6rem, 5vw, 2.2rem); word-break: break-word; }
-
-/* Warteraum */
-.warte-karte { text-align: center; justify-items: center; display: grid; gap: 6px; max-width: 560px; margin: 0 auto; width: 100%; }
-.warte-puls svg { width: 84px; height: 84px; border-radius: 20px; animation: puls 2.4s ease-in-out infinite; }
-@keyframes puls { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 50% { transform: scale(1.05); box-shadow: 0 0 0 18px transparent; } }
-.warte-karte .knoepfe { justify-content: center; }
+/* Lobby + Warteraum: siehe app.css, Abschnitt „Lobby (Umbau 2026-12)“ */
 
 /* ---------------------------------------------------------------- Meeting-Grundgerüst */
 body.im-meeting { overflow: hidden; }

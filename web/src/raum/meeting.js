@@ -166,6 +166,10 @@ export class Meeting {
     addEventListener('beforeunload', (e) => { if (this.rekorder?.laeuft) { e.preventDefault(); e.returnValue = ''; } });
     document.title = `${this.raum.titel || this.code} – Agora`;
     if (this.istMod()) this.leute.warteraumLaden();
+    // Startfokus (für Tastatur und Screenreader) ohne aufspringenden Tooltip – der zeigt sich erst nach der ersten Taste
+    const leiste = $('.m-leiste');
+    leiste.classList.add('tipp-ruhe');
+    document.addEventListener('keydown', () => leiste.classList.remove('tipp-ruhe'), { once: true, capture: true });
     $('#s-mic').focus({ preventScroll: true });
   }
 

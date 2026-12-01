@@ -37,8 +37,8 @@ Aufnahme – ist dieselbe Web-App wie auf https://agora.slxt.dev; Updates der Se
   angenommen. Systemton beim Teilen nur unter Windows (`loopback`); macOS 15+ nutzt die System-Auswahl.
 - **Kein Auto-Update.** Die App lädt die Seite live, also kommen alle Agora-Änderungen sofort an. Die Hülle selbst
   (Electron mit Chromium) muss für Sicherheitsupdates neu gebaut und verteilt werden: Electron-Version in
-  `desktop/package.json` heben, Tag `desktop-vX.Y.Z` setzen, Pakete aus dem Actions-Lauf verteilen. Ein Auto-Updater
-  (electron-updater) bräuchte signierte Pakete und einen Update-Server – bewusst weggelassen.
+  `desktop/package.json` heben, Tag `desktop-vX.Y.Z` setzen – der Workflow legt das GitHub-Release an (siehe „Bauen“).
+  Ein Auto-Updater (electron-updater) bräuchte signierte Pakete und einen Update-Server – bewusst weggelassen.
 
 ## Einstellungen
 
@@ -166,13 +166,46 @@ rm -rf desktop/node_modules desktop/.cache desktop/dist   # danach aufräumen (~
 ```
 
 GitHub Actions (`.github/workflows/desktop.yml`) baut bei einem Tag `desktop-v<version>` (muss zur Version in
-`desktop/package.json` passen) **unsignierte** Pakete für Linux (AppImage, deb), Windows (NSIS-Installer, zip; x64 +
-arm64) und macOS (dmg, zip; x64 + arm64) und legt sie als Artefakte des Laufs ab (30 Tage). Kein Release.
+`desktop/package.json` passen) Pakete für Linux (AppImage, deb; x64 + arm64), Windows (NSIS-Installer, zip; x64 +
+arm64) und macOS (dmg, zip; arm64 und x64 getrennt) und legt sie als Artefakte des Laufs ab (30 Tage). Sind alle drei
+Systeme gebaut, erstellt der Job `release` (`contents: write`) das **GitHub-Release** „Agora Desktop <version>“ mit
+allen `.exe`, `.dmg`, `.zip`, `.AppImage`, `.deb` und `SHA256SUMS`. Die Notizen (DE + EN: was die App ist, Downloads,
+Warnungen beim ersten Start, Prüfsummen) stehen in `desktop/RELEASE-NOTES.md`; der Job ersetzt `{{VERSION}}` und
+hängt die Prüfsummen an. Ein erneuter Lauf („Re-run failed jobs“) ersetzt Dateien und Notizen des bestehenden
+Releases. „Run workflow“ von Hand baut nur (kein Release).
 
-Unsigniert heißt: Windows SmartScreen warnt („Unbekannter Herausgeber“), macOS Gatekeeper blockiert (Rechtsklick →
-Öffnen, oder `xattr -dr com.apple.quarantine Agora.app`). Zum Signieren bräuchte es ein Code-Signing-Zertifikat
-(Windows) bzw. Apple-Developer-Konto + Notarisierung (macOS) als Secrets (`CSC_LINK`, `CSC_KEY_PASSWORD`,
-`APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`) – Entscheidung von Florian.
+Neue Version: `version` in `desktop/package.json` und `desktop/package-lock.json` heben, committen, dann
+`git tag desktop-v1.0.1 && git push github desktop-v1.0.1`.
+
+### Signatur
+
+Ohne gekaufte Zertifikate (Entscheidung von Florian):
+
+- **Windows:** unsigniert. SmartScreen warnt („Der Computer wurde durch Windows geschützt“) → **Weitere
+  Informationen** → **Trotzdem ausführen**.
+- **macOS:** **ad-hoc signiert** (`mac.identity: "-"` in `desktop/package.json`; electron-builder 26.18.0 →
+  `@electron/osx-sign` → `codesign --sign -`), mit Hardened Runtime, **nicht notarisiert**. Ganz ohne Signatur
+  (vorher `identity: null`) startet die arm64-App auf Apple-Chips gar nicht: electron-builder verändert das
+  Electron-Bundle (Name, Info.plist, Ressourcen), damit ist Electrons eigene Signatur ungültig, und arm64-Code braucht
+  eine gültige Signatur. Ad-hoc ist keine Identität und kein Zertifikat – nur Prüfsummen des Codes.
+  - Ad-hoc hat keine Team-ID. Mit Hardened Runtime lehnt die Library-Validation dann das Electron Framework und das
+    robotjs-Modul ab („mapped file has no Team ID“) – deshalb steht `com.apple.security.cs.disable-library-validation`
+    in `build/entitlements.mac.plist`. electron-builder warnt beim Bauen trotzdem („ad-hoc signing with
+    hardenedRuntime enabled requires …“) – erwartet.
+  - Getrennte Pakete für arm64 und x64 statt `universal`: robotjs bringt schon ein universelles Prebuild mit, das
+    `@electron/universal` beim Zusammenführen nur mit Sonderregeln (`x64ArchFiles`) annimmt – zwei Pakete sind der
+    robustere Weg.
+  - Der Workflow prüft auf dem Mac-Runner je App `codesign --verify --deep --strict`, `Signature=adhoc`, die Hardened
+    Runtime und das Entitlement und startet die App für die Runner-Architektur (macos-15: arm64) 20 s lang
+    (Start-Probe; beendet sie sich vorher, schlägt der Lauf fehl).
+  - Heruntergeladene Apps blockiert Gatekeeper trotzdem (Quarantäne, nicht notarisiert): bis macOS 14 Rechtsklick →
+    Öffnen; ab macOS 15 einmal starten, dann Systemeinstellungen → Datenschutz & Sicherheit → „Dennoch öffnen“; immer:
+    `xattr -dr com.apple.quarantine /Applications/Agora.app`. Freigaben (Bedienungshilfen für die Fernsteuerung,
+    Kamera/Mikrofon) hängen an der Signatur und sind nach einem Update ggf. neu zu erteilen.
+- **Echt signieren** (später): Code-Signing-Zertifikat (Windows) bzw. Apple-Developer-Konto + Notarisierung (macOS)
+  als Secrets (`CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`). Dann
+  `mac.identity` entfernen (oder den Zertifikatsnamen eintragen), `CSC_IDENTITY_AUTO_DISCOVERY` im Workflow streichen,
+  `disable-library-validation` aus den Entitlements nehmen und die Prüfung auf `Signature=adhoc` im Workflow anpassen.
 
 ## Smoke-Test
 
@@ -203,7 +236,9 @@ Systemebene prüft er nicht (unter xvfb ohne Fenstermanager nicht verlässlich).
 | Rechte | Benachrichtigungen `denied`, Standort `denied` |
 
 Windows- und macOS-Pakete sind nur im Workflow gebaut (hier nicht ausgeführt: kein Windows/Mac, Workflow nicht
-ausgelöst).
+ausgelöst). Nach der Umstellung auf die ad-hoc-Signatur (1.12.2026) lief `docker-bauen.sh` erneut grün (13 Tests,
+AppImage + deb für arm64 und x64) – electron-builder prüft dabei die ganze Konfiguration, also auch `mac.identity: "-"`.
+Signatur und Start der Mac-App prüft erst der Workflow auf dem Mac-Runner.
 
 ## Grenzen
 

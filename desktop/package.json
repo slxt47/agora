@@ -102,7 +102,7 @@
         "zip"
       ],
       "category": "public.app-category.business",
-      "identity": null,
+      "identity": "-",
       "hardenedRuntime": true,
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",

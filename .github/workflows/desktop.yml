@@ -1,5 +1,8 @@
-# Desktop-App (Electron, desktop/): unsignierte Pakete für Windows, macOS und Linux, nur bei Tags desktop-v*.
-# Ergebnis als Artefakte des Laufs (kein GitHub-Release, kein Auto-Update). Signieren: siehe docs/DESKTOP.md.
+# Desktop-App (Electron, desktop/): Pakete für Windows, macOS und Linux, bei Tags desktop-v* bzw. von Hand.
+# Ohne gekaufte Zertifikate: Windows unsigniert, macOS nur ad-hoc signiert (mac.identity "-", nicht notarisiert –
+# ohne Signatur startet die arm64-App auf Apple-Chips gar nicht). Immer: Artefakte des Laufs (30 Tage).
+# Bei Tags desktop-v* zusätzlich ein GitHub-Release „Agora Desktop <version>“ mit allen Paketen + SHA256SUMS und den
+# Notizen aus desktop/RELEASE-NOTES.md (Job „release“). Kein Auto-Update. Signieren: siehe docs/DESKTOP.md.
 name: Desktop
 on:
   workflow_dispatch:        # manuell (Build-Probe, ohne Tag/Release)
@@ -20,7 +23,7 @@ jobs:
     defaults:
       run: { working-directory: desktop }
     env:
-      CSC_IDENTITY_AUTO_DISCOVERY: 'false'      # unsigniert: keine Zertifikate suchen
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'      # keine Zertifikate suchen; macOS signiert ad-hoc (identity "-")
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,6 +41,43 @@ jobs:
           [ "$tag" = "$ver" ] || { echo "Tag $tag passt nicht zu package.json $ver"; exit 1; }
       - name: Bauen
         run: npm run bauen:${{ matrix.ziel }}
+      - name: macOS – ad-hoc-Signatur prüfen und Start testen
+        if: matrix.ziel == 'mac'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for app in dist/mac*/Agora.app; do
+            echo "== $app ($(lipo -archs "$app/Contents/MacOS/Agora"))"
+            codesign --verify --deep --strict --verbose=2 "$app"
+            info="$(codesign -dv "$app" 2>&1)"
+            echo "$info"
+            grep -q '^Signature=adhoc' <<< "$info" || { echo "::error::$app ist nicht ad-hoc signiert"; exit 1; }
+            grep -q 'flags=.*runtime' <<< "$info" || { echo "::error::$app: Hardened Runtime fehlt"; exit 1; }
+            rechte="$(codesign -d --entitlements - "$app" 2>&1)"
+            grep -q 'disable-library-validation' <<< "$rechte" \
+              || { echo "$rechte"; echo "::error::$app: Entitlement disable-library-validation fehlt (ad-hoc + Hardened Runtime)"; exit 1; }
+          done
+          # Start-Probe mit der App für die Architektur des Runners (macos-15: arm64). Lehnt dyld/Library-Validation
+          # etwas ab, beendet sie sich sofort; läuft sie nach 20 s noch, startet sie.
+          case "$(uname -m)" in arm64) app=dist/mac-arm64/Agora.app ;; *) app=dist/mac/Agora.app ;; esac
+          log="$RUNNER_TEMP/agora-start.log"
+          "$app/Contents/MacOS/Agora" > "$log" 2>&1 &
+          pid=$!
+          sleep 20
+          if kill -0 "$pid" 2>/dev/null; then
+            echo "$app läuft nach 20 s"
+            kill "$pid" || true
+            wait "$pid" 2>/dev/null || true
+            pkill -f 'Agora.app/Contents/' || true
+          else
+            cat "$log"
+            echo "::error::$app hat sich beim Start beendet"
+            exit 1
+          fi
+          {
+            echo "### macOS"
+            echo "Ad-hoc signiert (Hardened Runtime), Start-Probe \`${app#dist/}\` ok."
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: agora-desktop-${{ matrix.ziel }}
@@ -49,3 +89,68 @@ jobs:
             desktop/dist/*.zip
           if-no-files-found: error
           retention-days: 30
+
+  # GitHub-Release nur bei Tags desktop-v* und nur, wenn alle drei Systeme gebaut wurden (needs: bauen).
+  # Läuft der Job erneut (z. B. nach „Re-run failed jobs“), ersetzt er Dateien und Notizen des bestehenden Releases.
+  release:
+    needs: bauen
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: desktop/RELEASE-NOTES.md
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: agora-desktop-*
+          path: release
+          merge-multiple: true
+      - name: Prüfsummen und Notizen
+        run: |
+          set -euo pipefail
+          ver="${GITHUB_REF_NAME#desktop-v}"
+          echo "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::Version $ver aus dem Tag ist nicht X.Y.Z"; exit 1; }
+          cd release
+          shopt -s nullglob
+          for endung in exe dmg zip AppImage deb; do
+            dateien=( *."$endung" )
+            [ "${#dateien[@]}" -gt 0 ] || { echo "::error::keine .$endung-Datei in den Artefakten"; ls -la; exit 1; }
+          done
+          # die Dateien, die die Notizen nennen (Rest der Namen: siehe artifactName in desktop/package.json)
+          for datei in "Agora-$ver-win.exe" "Agora-$ver-mac-arm64.dmg" "Agora-$ver-mac-x64.dmg" \
+                       "Agora-$ver-linux-x86_64.AppImage" "Agora-$ver-linux-arm64.AppImage"; do
+            [ -f "$datei" ] || echo "::warning::$datei fehlt – Download-Tabelle in desktop/RELEASE-NOTES.md prüfen"
+          done
+          dateien=( *.exe *.dmg *.zip *.AppImage *.deb )
+          sha256sum -- "${dateien[@]}" > SHA256SUMS
+          cat SHA256SUMS
+          {
+            sed "s/{{VERSION}}/$ver/g" ../desktop/RELEASE-NOTES.md
+            echo
+            echo '### SHA256SUMS'
+            echo
+            echo '```'
+            cat SHA256SUMS
+            echo '```'
+          } > "$RUNNER_TEMP/notizen.md"
+      - name: GitHub-Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          titel="Agora Desktop ${tag#desktop-v}"
+          cd release
+          dateien=( *.exe *.dmg *.zip *.AppImage *.deb SHA256SUMS )
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::notice::Release $tag gibt es schon – Dateien und Notizen werden ersetzt"
+            gh release upload "$tag" "${dateien[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$tag" --title "$titel" --notes-file "$RUNNER_TEMP/notizen.md" --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" "${dateien[@]}" --title "$titel" --notes-file "$RUNNER_TEMP/notizen.md" \
+              --verify-tag --repo "$GITHUB_REPOSITORY"
+          fi
+          echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"

@@ -59,6 +59,7 @@ from . import fehlerbericht    # Fehler-Monitoring (Browser + Server, gruppiert,
 from . import anmeldung        # Anmelden mit Google/Microsoft/GitHub (OAuth/OIDC, nur mit AGORA_<ANBIETER>_CLIENT_ID/_SECRET)
 from . import firmen_login     # Firmen-Login: OIDC-IdP je Organisation (nur mit AGORA_FIRMEN_LOGIN=1, ADR 0008)
 from . import livekit_dienst as lk
+from . import lizenz         # Lizenzprüfung nur auf selbst installierten Servern (AGORA_LIZENZ), täglich
 from . import texte          # Sprachen: Fehlermeldungen und Mails Deutsch/Englisch (ADR 0006)
 from .kern import LIVEKIT_URL, MAX_TEILNEHMER, SEITE, TEST, VERSION, WEB, jetzt, livekit_herkunft
 
@@ -73,6 +74,7 @@ async def lebenszeit(_app):
             threading.Thread(target=hintergrund, daemon=True).start()
             webhooks.starten()
             status.starten()
+            lizenz.starten()           # ohne AGORA_LIZENZ (agora.slxt.dev): nichts
         leitung.starten(aufgaben)      # mehrere Worker: nur einer (flock auf daten/hintergrund.lock), die anderen übernehmen
     yield
 

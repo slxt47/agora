@@ -3,7 +3,7 @@
 // Protokoll (Filter). Alle Texte vom Server (auch Fehlermeldungen aus Browsern) nur als Textknoten (h()), nie als HTML.
 import './admin.css';
 import { $, $$, h, api, toast, blatt, bestaetigen, beschaeftigt, status, knopf } from './common.js';
-import { t, gebiet } from './i18n.js';
+import { t, gebiet, aktuelleSprache } from './i18n.js';
 import { icon } from './icons.js';
 import { groesseText, zeitText } from './helfer.js';
 import { adminZahl } from './admin-format.js';
@@ -57,8 +57,45 @@ async function uebersichtLaden() {
       kachel(t('admin.meldungenOffen'), adminZahl(u.meldungen_offen), t('admin.meldungenUnter'), u.meldungen_offen ? 'warn' : ''),
       kachel(t('fm.kachel'), adminZahl(u.fehler_offen), t('fm.kachelUnter'), u.fehler_offen ? 'warn' : ''),
       ...(u.online ? [kachel(t('admin.online'), adminZahl(u.online.konten), t('admin.onlineUnter', { n: adminZahl(u.online.meeting) }))] : []),
+      ...(u.lizenz?.aktiv ? [lizenzKachel(u.lizenz)] : []),
     );
   } catch (e) { box.replaceChildren(h('p', { class: 'leer' }, e.message)); }
+}
+
+// Lizenz – nur auf selbst installierten Servern (AGORA_LIZENZ); nach Ablauf läuft Agora weiter, nur Updates sperrt der Installer
+const datumKurz = (iso) => new Intl.DateTimeFormat(gebiet(), { dateStyle: 'medium' }).format(new Date(iso));
+function lizenzGrund(l) {
+  const vomServer = aktuelleSprache() === 'en' ? (l.message || l.meldung) : (l.meldung || l.message);
+  if (vomServer) return vomServer;               // Text des Lizenzservers (nur als Textknoten)
+  const k = `admin.lizenzGrund.${l.grund}`;
+  const text = t(k);
+  return text === k ? t('admin.lizenzGrund.andere', { grund: l.grund || '?' }) : text;
+}
+function lizenzKachel(l) {
+  const wert = l.gueltig ? t('admin.lizenzGueltig') : l.grund === 'ausstehend' ? t('admin.lizenzOffen')
+    : l.grund === 'abgelaufen' ? t('admin.lizenzAbgelaufen') : t('admin.lizenzUngueltig');
+  const zeilen = [];
+  if (l.gueltig) {
+    const name = l.name || '–';
+    zeilen.push(l.bis ? t('admin.lizenzBis', { datum: datumKurz(l.bis), name }) : t('admin.lizenzUnbegrenzt', { name }));
+    if (l.hinweis && l.tage_rest !== null && l.tage_rest !== undefined) zeilen.push(t('admin.lizenzRest', { n: adminZahl(l.tage_rest) }));
+  } else if (l.grund === 'netz') {
+    zeilen.push(l.geprueft ? t('admin.lizenzNetzAus') : t('admin.lizenzNetz', { zeit: '–' }));
+  } else {
+    zeilen.push(lizenzGrund(l));
+  }
+  if (l.gueltig && l.nicht_erreichbar) zeilen.push(t('admin.lizenzNetz', { zeit: zeit(l.geprueft) }));
+  if (!l.gueltig && l.grund !== 'ausstehend') zeilen.push(t('admin.lizenzWeiter', { url: l.anfrage_url }));
+  const k = kachel(t('admin.lizenz'), wert, zeilen.join(' '), l.hinweis ? 'warn' : '');
+  k.id = 'lizenz-kachel';
+  const b = knopf(t('admin.lizenzPruefen'), { klasse: 'btn klein' });
+  b.addEventListener('click', () => beschaeftigt(b, async () => {
+    const neu = await api('/api/admin/lizenz/pruefen', { method: 'POST' });
+    k.replaceWith(lizenzKachel(neu));
+    toast(t('admin.lizenzGeprueft'));
+  }));
+  k.append(h('span', {}, b));
+  return k;
 }
 
 function meldungenZahl(n) {

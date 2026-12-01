@@ -382,6 +382,23 @@ Knoten (≈ 5–8 s nach einem harten Ausfall, so lange hält LiveKit den Knoten
 ausgefallenen Knoten 15 s lang nicht mehr zuerst. Geplantes Abschalten: `docker compose stop livekit` – der Knoten meldet
 sich ab und nimmt keine neuen Räume an. Zurück auf einen Knoten: `AGORA_LIVEKIT_KNOTEN` entfernen, App neu starten.
 
+## Lizenzprüfung (nur selbst installierte Server)
+
+Nur aktiv, wenn `AGORA_LIZENZ` in `app.env` steht – das schreibt der Installer
+([github.com/slxt47/agora-server](https://github.com/slxt47/agora-server)). Auf agora.slxt.dev ist die Variable nicht
+gesetzt: kein Thread, keine Verbindung nach außen. `app/lizenz.py` schickt einmal am Tag `POST
+https://lizenz.slxt.dev/api/v1/pruefen` mit genau vier Feldern: Schlüssel, `produkt: "agora"`, anonyme Server-Kennung
+(`sha256("agora:" + /etc/machine-id)`, die ersten 32 Zeichen – der Installer bindet `/etc/machine-id` nur lesbar ein) und
+Version. Ergebnis in `daten/lizenz.json` (0600), Anzeige als Kachel „Lizenz“ in der Admin-Übersicht (mit „Jetzt prüfen“,
+höchstens einmal je Minute). Nach Ablauf läuft Agora weiter, es gibt nur einen Hinweis; Updates sperrt der Installer.
+Lizenzserver nicht erreichbar: neuer Versuch nach 1 h, das letzte gute Ergebnis gilt 14 Tage.
+
+Die Version kommt aus der Datei `VERSION` bzw. im Release-Image aus `AGORA_VERSION` (Git-Tag, `.github/workflows/release.yml`).
+Ein Tag `vX.Y.Z` (passend zu `VERSION`) baut `ghcr.io/slxt47/agora:X.Y.Z` für amd64 + arm64.
+
+Ohne SMTP kommt keine Bestätigungsmail – Konten lassen sich dann von der Kommandozeile freischalten:
+`docker compose exec app python -m app.verwaltung bestaetigen <mail>` (beim Installer: `sudo agora admin <mail>`).
+
 ## Aufbewahrung
 
 - Nicht bestätigte Konten: 48 h

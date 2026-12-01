@@ -25,7 +25,25 @@ SEITE = os.environ.get('AGORA_SEITE', 'https://agora.slxt.dev').rstrip('/')
 WEB = os.environ.get('AGORA_WEB', '/srv/web/dist')
 LIVEKIT_URL = os.environ.get('AGORA_LIVEKIT_URL', 'wss://agora.slxt.dev')
 MAX_TEILNEHMER = int(os.environ.get('AGORA_MAX_TEILNEHMER', '50'))
-VERSION = '1.0.0'
+
+
+def _version():
+    """Version der App: AGORA_VERSION (Release-Image, aus dem Git-Tag) → Datei VERSION (Projektordner bzw. /srv) → 1.0.0."""
+    v = os.environ.get('AGORA_VERSION', '').strip()
+    if v:
+        return v[:40]
+    for p in (os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'VERSION'), '/srv/VERSION'):
+        try:
+            with open(p, encoding='utf-8') as fh:
+                v = fh.read().strip()
+            if v:
+                return v[:40]
+        except OSError:
+            continue
+    return '1.0.0'
+
+
+VERSION = _version()
 SITZUNG_S = 30 * 86400
 
 ph = PasswordHasher(time_cost=3, memory_cost=64 * 1024, parallelism=2)

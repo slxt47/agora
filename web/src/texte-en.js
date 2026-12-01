@@ -883,6 +883,17 @@ export const en = {
   'fm.browser': 'Browsers', 'fm.kachel': 'Open errors', 'fm.kachelUnter': 'groups from browsers and server', 'fm.loeschenTitel': 'Delete error group?',
   'fm.loeschenText': 'The group disappears with all its counts. If the error happens again, a new one starts.', 'fm.keinStapel': 'No stack sent.', 'fm.auftreten': 'Occurrences',
   // ==== Ende Block Fehler-Monitoring ====
+  // ==== Block Lizenz (admin.js, nur selbst installierte Server mit AGORA_LIZENZ) ====
+  'admin.lizenz': 'License', 'admin.lizenzGueltig': 'Valid', 'admin.lizenzUngueltig': 'Invalid', 'admin.lizenzAbgelaufen': 'Expired',
+  'admin.lizenzOffen': 'Checking', 'admin.lizenzBis': 'until {datum} · {name}', 'admin.lizenzUnbegrenzt': 'unlimited · {name}',
+  'admin.lizenzRest': '{n} days left – please renew in time', 'admin.lizenzPruefen': 'Check now', 'admin.lizenzGeprueft': 'License checked.',
+  'admin.lizenzWeiter': 'Agora keeps running, only updates are blocked. Renew: {url}',
+  'admin.lizenzNetz': 'License server not reachable – last result from {zeit}.', 'admin.lizenzNetzAus': 'License server not reachable for more than 14 days.',
+  'admin.lizenzGrund.unbekannt': 'This key does not exist.', 'admin.lizenzGrund.gesperrt': 'This key has been revoked.',
+  'admin.lizenzGrund.abgelaufen': 'The license has expired.', 'admin.lizenzGrund.zu_viele_server': 'This key is already active on the allowed number of servers.',
+  'admin.lizenzGrund.format': 'This is not a valid key.', 'admin.lizenzGrund.ausstehend': 'The first check runs right after the start.',
+  'admin.lizenzGrund.andere': 'The license server rejects the key ({grund}).',
+  // ==== Ende Block Lizenz ====
   'admin.online': 'Active now', 'admin.onlineUnter': 'accounts · {n} in meetings (last 5 min)',
   // ==== Block Anmeldung (OAuth/OIDC, Firmen-Login) ====
   'anmeldung.oder': "or",

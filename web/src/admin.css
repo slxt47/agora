@@ -10,6 +10,7 @@
 .admin-kachel .titel { color: var(--sec); font: 600 .8125rem/1.2 var(--font); text-transform: uppercase; letter-spacing: .06em; }
 .admin-kachel b { font: 800 2.25rem/1.1 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .admin-kachel.warn b { color: var(--warn); }
+#lizenz-kachel .btn { justify-self: start; margin-top: 6px; }
 .admin-filter { width: auto; }
 .admin-filter label { padding: 0 14px; }
 .admin-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-size: .9375rem; }

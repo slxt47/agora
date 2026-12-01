@@ -14,6 +14,7 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/
 WORKDIR /srv
 COPY requirements.txt .
 RUN pip install --root-user-action=ignore -r requirements.txt
+COPY VERSION ./VERSION
 COPY app ./app
 COPY --from=web /web/dist ./web/dist
 
@@ -30,6 +31,11 @@ RUN python -m pip uninstall -y --root-user-action=ignore pip setuptools 2>/dev/n
 ENV AGORA_DATEN=/daten AGORA_WEB=/srv/web/dist
 USER 1000:1000
 EXPOSE 8110
+# Release-Images (.github/workflows/release.yml) setzen die Version aus dem Git-Tag; sonst gilt die Datei VERSION.
+ARG AGORA_VERSION=""
+ENV AGORA_VERSION=${AGORA_VERSION}
+LABEL org.opencontainers.image.title="Agora" org.opencontainers.image.description="Videokonferenzen mit eigenem LiveKit" \
+      org.opencontainers.image.source="https://github.com/slxt47/agora" org.opencontainers.image.licenses="MIT"
 HEALTHCHECK --interval=60s --timeout=5s --start-period=15s --retries=3 \
   CMD ["python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8110/api/gesund', timeout=4).status == 200 else 1)"]
 CMD ["uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8110", "--workers", "1", "--no-access-log", "--no-server-header", "--timeout-keep-alive", "15"]

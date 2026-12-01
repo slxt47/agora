@@ -887,6 +887,17 @@ export const de = {
   'fm.browser': 'Browser', 'fm.kachel': 'Offene Fehler', 'fm.kachelUnter': 'Gruppen aus Browsern und Server', 'fm.loeschenTitel': 'Fehlergruppe löschen?',
   'fm.loeschenText': 'Die Gruppe verschwindet mit allen Zählern. Tritt der Fehler wieder auf, beginnt eine neue.', 'fm.keinStapel': 'Kein Stack übermittelt.', 'fm.auftreten': 'Auftreten',
   // ==== Ende Block Fehler-Monitoring ====
+  // ==== Block Lizenz (admin.js, nur selbst installierte Server mit AGORA_LIZENZ) ====
+  'admin.lizenz': 'Lizenz', 'admin.lizenzGueltig': 'Gültig', 'admin.lizenzUngueltig': 'Ungültig', 'admin.lizenzAbgelaufen': 'Abgelaufen',
+  'admin.lizenzOffen': 'Wird geprüft', 'admin.lizenzBis': 'bis {datum} · {name}', 'admin.lizenzUnbegrenzt': 'unbegrenzt · {name}',
+  'admin.lizenzRest': 'noch {n} Tage – bitte rechtzeitig verlängern', 'admin.lizenzPruefen': 'Jetzt prüfen', 'admin.lizenzGeprueft': 'Lizenz geprüft.',
+  'admin.lizenzWeiter': 'Agora läuft weiter, nur Updates sind gesperrt. Verlängern: {url}',
+  'admin.lizenzNetz': 'Lizenzserver nicht erreichbar – letztes Ergebnis vom {zeit}.', 'admin.lizenzNetzAus': 'Lizenzserver seit über 14 Tagen nicht erreichbar.',
+  'admin.lizenzGrund.unbekannt': 'Diesen Schlüssel gibt es nicht.', 'admin.lizenzGrund.gesperrt': 'Dieser Schlüssel ist gesperrt.',
+  'admin.lizenzGrund.abgelaufen': 'Die Lizenz ist abgelaufen.', 'admin.lizenzGrund.zu_viele_server': 'Der Schlüssel ist schon auf der erlaubten Zahl von Servern aktiv.',
+  'admin.lizenzGrund.format': 'Das ist kein gültiger Schlüssel.', 'admin.lizenzGrund.ausstehend': 'Die erste Prüfung läuft gleich nach dem Start.',
+  'admin.lizenzGrund.andere': 'Der Lizenzserver lehnt den Schlüssel ab ({grund}).',
+  // ==== Ende Block Lizenz ====
   'admin.online': 'Gerade aktiv', 'admin.onlineUnter': 'Konten · {n} im Meeting (letzte 5 min)',
   // ==== Block Anmeldung (OAuth/OIDC, Firmen-Login) ====
   'anmeldung.oder': "oder",

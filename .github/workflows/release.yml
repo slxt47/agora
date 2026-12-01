@@ -1,0 +1,60 @@
+# Release-Image für selbst installierte Server (Installer: github.com/slxt47/agora-server).
+# Tag „vX.Y.Z“ → ghcr.io/<owner>/agora:X.Y.Z und :latest für linux/amd64 + linux/arm64.
+# Der Tag muss zur Datei VERSION passen (die App meldet sie in /api/gesund und bei der Lizenzprüfung).
+# Vorher laufen die API-Tests (Docker-Ziel „test“) – schlagen sie fehl, wird nichts veröffentlicht.
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  bauen:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version prüfen (Tag == VERSION)
+        id: version
+        run: |
+          datei="$(tr -d '[:space:]' < VERSION)"
+          echo "$datei" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::VERSION ($datei) ist nicht X.Y.Z"; exit 1; }
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then
+            [ "${GITHUB_REF_NAME}" = "v$datei" ] || { echo "::error::Tag ${GITHUB_REF_NAME} passt nicht zu VERSION $datei"; exit 1; }
+          fi
+          echo "version=$datei" >> "$GITHUB_OUTPUT"
+      - name: API-Tests
+        run: docker build --target test -t agora:test . && docker run --rm agora:test
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}' }
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/agora
+          tags: |
+            type=raw,value=${{ steps.version.outputs.version }}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+          labels: |
+            org.opencontainers.image.title=Agora
+            org.opencontainers.image.description=Videokonferenzen mit eigenem LiveKit – selbst installierbar (agora.slxt.org)
+            org.opencontainers.image.licenses=Elastic-2.0
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: laufzeit
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: AGORA_VERSION=${{ steps.version.outputs.version }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Digest ins Protokoll
+        run: |
+          docker buildx imagetools inspect "ghcr.io/${{ github.repository_owner }}/agora:${{ steps.version.outputs.version }}" | head -5
+          echo "Image: ghcr.io/${{ github.repository_owner }}/agora:${{ steps.version.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"

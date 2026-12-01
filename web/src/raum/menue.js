@@ -1,5 +1,6 @@
 // Kleines Popover-Menü (WAI-ARIA menu): öffnet an einem Anker, Pfeiltasten/Pos1/Ende, Esc schließt und gibt den Fokus
-// zurück, Klick daneben schließt. Einträge: {text, symbol?, aktion, gefahr?, deaktiviert?, an? (Häkchen)} | '-' | {titel}.
+// zurück, Klick daneben schließt. Einträge: {text, symbol?, aktion, gefahr?, deaktiviert?, an? (Häkchen)} | '-' | {titel}
+// | {text, symbol?, href} (Link in neuem Tab, z. B. Hilfe).
 // Oder eigener Inhalt: menue(anker, null, {inhalt: element}).
 import { h } from '../common.js';
 import { icon } from '../icons.js';
@@ -24,6 +25,12 @@ export function menue(anker, eintraege, { inhalt, label, oben = true } = {}) {
     for (const e of eintraege.filter(Boolean)) {
       if (e === '-') { el.append(h('hr', { role: 'separator' })); continue; }
       if (e.titel) { el.append(h('div', { class: 'menue-titel', role: 'presentation' }, e.titel)); continue; }
+      if (e.href) {
+        // Link: erst nach dem Klick schließen (sonst fehlt das Element, bevor der Browser den Tab öffnet)
+        el.append(h('a', { href: e.href, target: '_blank', rel: 'noopener', role: 'menuitem', tabindex: '-1', html: e.symbol ? icon(e.symbol) : null,
+          onclick: () => setTimeout(() => { menueSchliessen(); anker.focus({ preventScroll: true }); }) }, h('span', {}, e.text)));
+        continue;
+      }
       const b = h('button', {
         type: 'button', role: e.an === undefined ? 'menuitem' : 'menuitemcheckbox', class: e.gefahr ? 'gefahr' : '', tabindex: '-1',
         disabled: e.deaktiviert, 'aria-checked': e.an === undefined ? null : String(!!e.an),

@@ -4,11 +4,13 @@
 //    bei „Bewegung reduzieren“ wechselt modus.js sofort.
 //  • Himmel wie auf slxt.dev (himmel.js): Nebel, zwei Sternlagen, Funkeln, Sternschnuppen. Im Meeting ruht er (ruhe(true)).
 //  • Bewegung (bewegung.js): Auftauchen beim Scrollen, Seiten-/Ansichtswechsel – eine Kurve, 200/400/700 ms, nur transform/opacity.
+//  • Hilfe-Links (data-hilfe) zeigen auf die Hilfe-Seite in der aktiven Sprache (hilfe.js).
 //  • Sprache: Wahl „Deutsch ▾“/„English ▾“ (zeigt die aktuelle Sprache) neben Hell/Dunkel, Konto-Sprache für Angemeldete (ADR 0006)
 //  • Fehler-Monitoring: JS-Fehler und API-Antworten ≥ 500 gehen (gesäubert) an /api/fehlerbericht (fehlerbericht.js).
 //  • API-Helfer (X-Agora gegen CSRF, Accept-Language = aktive Sprache → Fehlermeldungen in dieser Sprache), Upload mit Fortschritt, Toasts, Dialoge, DOM-Helfer.
 import './app.css';
 import { t, seiteUebersetzen, aktuelleSprache, spracheWechseln, SPRACHEN } from './i18n.js';
+import { hilfeLinksSetzen } from './hilfe.js';
 import { icon } from './icons.js';
 import { pwaStarten } from './pwa.js';
 import { fehlerMonitoringStarten, apiFehlerMelden } from './fehlerbericht.js';
@@ -266,6 +268,7 @@ export async function wachBleiben() {
 
 fehlerMonitoringStarten();
 seiteUebersetzen();
+hilfeLinksSetzen();   // Links auf help-agora.slxt.dev: deutsche oder englische Kapitel
 sprachSchalter();
 bewegungStarten();
 pwaStarten();      // Service Worker, „Neue Version“, Installieren (siehe pwa.js)

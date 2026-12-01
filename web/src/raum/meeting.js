@@ -7,6 +7,7 @@ import {
 } from 'livekit-client';
 import { $, h, api, toast, blatt, bestaetigen, kopieren, wachBleiben, ruhe, ApiFehler } from '../common.js';
 import { t, gebiet } from '../i18n.js';
+import { hilfeUrl } from '../hilfe.js';
 import { icon } from '../icons.js';
 import { farbeAusText, jsonLesen, laufzeitText } from '../helfer.js';
 import { Buehne } from './kacheln.js';
@@ -803,6 +804,7 @@ export class Meeting {
       $('#k-vollbild').hidden ? null : { text: document.fullscreenElement ? t('meeting.vollbildAus') : t('meeting.vollbild'), symbol: 'vollbild', aktion: () => this.vollbild() },
       { text: t('einst.titel'), symbol: 'zahnrad', aktion: () => this.einstellungen() },
       { text: t('meeting.tastenkuerzel'), symbol: 'tastatur', aktion: () => this.hilfe() },
+      { text: t('hilfe.link'), symbol: 'hilfe', href: hilfeUrl('meeting') },
     ], { label: t('steuer.mehr') });
   }
 
@@ -824,7 +826,8 @@ export class Meeting {
     const zeilen = [['M', t('steuer.micAn') + ' / ' + t('steuer.micAus')], ['V', t('steuer.camAn') + ' / ' + t('steuer.camAus')], ['H', t('steuer.handHeben')],
       ['C', t('steuer.chat')], ['P', t('steuer.leute')], ['S', t('steuer.teilen')], ['G', t('meeting.ansichtWechseln')], ['F', t('meeting.vollbild')], ['?', t('meeting.tastenkuerzel')], ['Esc', t('meeting.leisteZu')]];
     inhalt.append(h('table', { class: 'tasten' }, h('tbody', {}, zeilen.map(([k, text]) => h('tr', {}, h('td', {}, h('kbd', {}, k)), h('td', {}, text))))),
-      h('p', { class: 'sec klein' }, t('meeting.tastenHinweis')));
+      h('p', { class: 'sec klein' }, t('meeting.tastenHinweis')),
+      h('p', { class: 'sec klein' }, h('a', { href: hilfeUrl('meeting#tastenkuerzel'), target: '_blank', rel: 'noopener' }, t('hilfe.tastenkuerzel'))));
   }
 
   taste(e) {

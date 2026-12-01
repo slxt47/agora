@@ -63,6 +63,7 @@
     d.classList.add('modus-wechsel');
     const vt = document.startViewTransition(() => window.slxtModus.wechseln());
     laufend = vt;
+    vt.ready.catch(() => {});             // abgebrochener Übergang (Doppelklick, Seitenwechsel): still, sonst „unhandled rejection“
     vt.finished.catch(() => {}).finally(() => {
       if (laufend !== vt) return;
       laufend = null;

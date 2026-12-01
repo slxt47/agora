@@ -6,6 +6,7 @@ import {
 } from 'livekit-client';
 import { $, h } from '../common.js';
 import { t } from '../i18n.js';
+import { hilfeUrl } from '../hilfe.js';
 import { icon } from '../icons.js';
 import { effekte, effektePanel } from './effekte.js';
 import { audioFelder } from './audio-modi.js';
@@ -32,6 +33,12 @@ export function geraeteFehler(e, art) {
   return t('geraet.anderer', { wer, text: e?.message || '' });
 }
 
+/** Blockiert oder belegt: dann hilft das Kapitel „Kamera oder Mikrofon gehen nicht“ der Hilfe-Seite. */
+export function geraeteHilfeNoetig(e) {
+  const f = MediaDeviceFailure.getFailure(e);
+  return f === MediaDeviceFailure.PermissionDenied || f === MediaDeviceFailure.DeviceInUse;
+}
+
 export const VIDEO_AUFLOESUNG = VideoPresets.h720.resolution;
 
 export class Lobby {
@@ -44,6 +51,7 @@ export class Lobby {
     this.audioTrack = null;
     this.analyse = null;
     this.fehler = { kamera: '', mikrofon: '' };
+    this.hilfeNoetig = { kamera: false, mikrofon: false };
     this.schleife = 0;
     this.videoEl = $('#vorschau-video');
     this.aktiv = true;
@@ -80,6 +88,7 @@ export class Lobby {
       this.videoTrack.attach(this.videoEl);
       effekte.anwenden(this.videoTrack);     // gespeicherten Hintergrund-Effekt gleich in der Vorschau zeigen
       this.fehler.kamera = '';
+      this.hilfeNoetig.kamera = false;
       this.wahl.videoinput = (await this.videoTrack.getDeviceId()) || this.wahl.videoinput;
     } catch (e) {
       // Gespeicherte Kamera fehlt? Einmal mit Standardgerät versuchen
@@ -87,6 +96,7 @@ export class Lobby {
       this.videoTrack = null;
       this.camAn = false;
       this.fehler.kamera = geraeteFehler(e, 'kamera');
+      this.hilfeNoetig.kamera = geraeteHilfeNoetig(e);
     }
     this.meldung();
   }
@@ -95,6 +105,7 @@ export class Lobby {
     try {
       this.audioTrack = await createLocalAudioTrack({ deviceId: this.wahl.audioinput || undefined, ...erfassung(audioLesen()) });   // Audio-Modi
       this.fehler.mikrofon = '';
+      this.hilfeNoetig.mikrofon = false;
       this.wahl.audioinput = (await this.audioTrack.getDeviceId()) || this.wahl.audioinput;
       if (!this.micAn) await this.audioTrack.mute();
       this.pegelStarten();
@@ -103,6 +114,7 @@ export class Lobby {
       this.audioTrack = null;
       this.micAn = false;
       this.fehler.mikrofon = geraeteFehler(e, 'mikrofon');
+      this.hilfeNoetig.mikrofon = geraeteHilfeNoetig(e);
     }
     this.meldung();
   }
@@ -127,7 +139,13 @@ export class Lobby {
     const texte = [this.fehler.kamera, this.fehler.mikrofon].filter(Boolean);
     const s = $('#geraete-status');
     s.hidden = !texte.length;
-    if (texte.length) { s.className = 'status warn oben'; s.textContent = texte.join(' '); }
+    if (texte.length) {
+      s.className = 'status warn oben';
+      s.textContent = texte.join(' ');
+      if ((this.fehler.kamera && this.hilfeNoetig.kamera) || (this.fehler.mikrofon && this.hilfeNoetig.mikrofon)) {
+        s.append(' ', h('a', { href: hilfeUrl('probleme#rechte'), target: '_blank', rel: 'noopener' }, t('hilfe.geraete')));
+      }
+    }
     if (texte.length) this.klappeAuf();       // Geräte-Fehler: „Geräte & Ton“ gleich offen zeigen
     this.knoepfe();
   }

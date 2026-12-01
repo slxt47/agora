@@ -10,6 +10,8 @@
 - Lizenzprüfung nur auf selbst installierten Servern (`AGORA_LIZENZ`), täglich, Anzeige im Admin-Bereich; nach Ablauf
   läuft Agora weiter.
 - `python -m app.verwaltung`: Datenbank sichern, Konto ohne SMTP freischalten, Lizenzstatus.
+- Links zur Hilfe-Seite help-agora.slxt.dev (Sprache der App: deutsch oder `/en/`): Fußzeile, Mehr-Menü und
+  Tastenkürzel im Meeting, Kamera-/Mikrofon-Fehler in der Lobby, Konto → Entwickler, Admin-Bereich.
 
 # Changes
 
@@ -19,3 +21,5 @@
   `4359ee4` on `main` (1 December 2026) remains under the MIT License.
 - Self-hostable: release image per tag, installer in `slxt47/agora-server`, daily license check only on self-hosted
   servers (`AGORA_LIZENZ`); Agora keeps running after the license expires.
+- Links to the help site help-agora.slxt.dev (in the app's language): footer, meeting “More” menu and shortcuts,
+  camera/microphone errors in the lobby, Account → Developer, admin area.

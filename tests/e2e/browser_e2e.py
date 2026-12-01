@@ -314,7 +314,11 @@ with sync_playwright() as p:
             for (let i = 0; i < d.length; i += 16) if (d[i] + d[i + 1] + d[i + 2] < 600) n++; return n; }"""
         if gp.locator('#seitenleiste:not([hidden])').count():
             gp.click('#leiste-zu')
-        hp.click('#s-mehr'); hp.click('.menue [role=menuitem] >> text=Whiteboard')
+        hp.click('#s-mehr')
+        # Hilfe im Mehr-Menü: Link (neuer Tab, noopener) auf das Kapitel „Im Meeting“ der deutschen Hilfe
+        if hp.locator('.menue a[role=menuitem][href="https://help-agora.slxt.dev/im-meeting/"][target=_blank][rel=noopener]').count() != 1:
+            fehler.append('Mehr-Menü: Hilfe-Link fehlt')
+        hp.click('.menue [role=menuitem] >> text=Whiteboard')
         hp.wait_for_selector('.wb:not([hidden]) .wb-tafel')
         box = hp.locator('.wb .wb-tafel').bounding_box()
         def zug(punkte):
@@ -985,6 +989,7 @@ with sync_playwright() as p:
         if enp.get_attribute('[data-sprach-schalter]', 'data-sprach-schalter') != 'en' or 'English' not in enp.inner_text('[data-sprach-schalter] .sprache-lang'):
             fehler.append('Englisch: Sprachwahl zeigt nicht „English“')
         if '(German)' not in enp.inner_text('footer'): fehler.append('Englisch: Hinweis (German) bei Rechtstexten fehlt')
+        if enp.get_attribute('footer a[data-hilfe]', 'href') != 'https://help-agora.slxt.dev/en/': fehler.append('Englisch: Hilfe-Link in der Fußzeile nicht auf /en/')
         enp.screenshot(path=OUT + '40a-en-start.png')
         deutsch_rest(enp, 'Start')
         # API-Fehler auf Englisch

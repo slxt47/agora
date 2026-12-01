@@ -184,12 +184,6 @@ html.kreis-wechsel .bar, html.modus-wechsel .bar { view-transition-name: none !i
 .pille-link svg { width: 18px; height: 18px; flex: none; }
 .pille-link.primaer { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .pille-link.primaer:hover { background: var(--accent); filter: brightness(1.08); }
-/* Sprachwahl: zeigt die AKTUELLE Sprache („Deutsch ▾“), Menü mit beiden Sprachen */
-.sprach-schalter { gap: 6px; padding: 0 12px 0 14px; }
-.sprach-schalter svg { width: 14px; height: 14px; transition: transform var(--t2) var(--ease); }
-.sprach-schalter[aria-expanded="true"] svg { transform: rotate(180deg); }
-.sprache-kurz { display: none; }
-@media (max-width: 520px) { .sprache-lang { display: none; } .sprache-kurz { display: inline; } .sprach-schalter { padding: 0 10px 0 12px; } }
 
 /* Inhalt */
 main { position: relative; z-index: 1; flex: 1; width: 100%; max-width: 720px; margin: 0 auto; padding: 8px 16px 24px; display: grid; gap: var(--gap); align-content: start;
@@ -720,3 +714,170 @@ dialog.blatt[open] { animation: blatt-ein var(--t2) var(--ease); }
 .warte-karte .knoepfe { justify-content: center; width: 100%; margin-top: 8px; }
 .warte-karte .knoepfe .btn { flex: 0 1 260px; }
 @media (prefers-reduced-transparency: reduce) { .steuer-rund, .pegel { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(14, 16, 36, .9); } }
+/* ═══ Meeting-Leiste (Umbau 2026-12) ═══ */
+/* Meeting im slxt.dev-Stil: Kopfknöpfe als Glas-Pillen mit Beschriftung bzw. sichtbarem Tooltip, untere Leiste als
+   schwebende Glas-Kapsel mit runden Zielen (aktive Zustände gefüllt: Mikro/Kamera aus = rot, Hand/Chat/Teilnehmende =
+   Akzent, Teilen = grün), „Verlassen“ als rote Pille, Seitenleiste als Glasfläche mit Pillen-Reitern.
+   Bewusst OHNE backdrop-filter: Unschärfe über/neben Video kostet bei jedem Bild GPU-Zeit – das Glas ist hier eine
+   halbtransparente Fläche über dem ruhenden Himmel (himmelRuhe in himmel.js: keine Schnuppen, kein Funkeln, kein Neuzeichnen).
+   raum.css lädt NACH app.css – deshalb alles mit „.meeting“ davor (höhere Spezifität); Tests nutzen nur die IDs. */
+.meeting {
+  --m-glas: color-mix(in srgb, var(--m-flaeche) 74%, transparent);
+  --m-glas-stark: color-mix(in srgb, var(--m-flaeche) 93%, transparent);
+  --m-ziel: color-mix(in srgb, var(--m-text) 9%, transparent);
+  --m-ziel-hover: color-mix(in srgb, var(--m-text) 16%, transparent);
+  --m-rot: #d42a3a; --m-rot-hover: #bf2232;          /* Weiß darauf 5,0:1 bzw. 5,9:1 */
+  --m-schatten: 0 14px 40px rgba(0, 0, 0, .32);
+}
+body.raum-seite .meeting { background: rgba(5, 6, 16, .86); }   /* Himmel gedimmt: ruht und scheint nur leicht durch */
+:root[data-modus="hell"] .meeting { --m-schatten: 0 14px 40px rgba(60, 40, 120, .16); }
+:root[data-modus="hell"] body.raum-seite .meeting { background: rgba(236, 233, 247, .9); }
+
+/* Kopfleiste rechts: Glas-Pillen */
+.meeting .m-kopf-rechts { gap: 8px; align-items: center; }
+.meeting .m-knopf { position: relative; width: 44px; height: 44px; padding: 0; border-radius: var(--r-pill); border: 1px solid var(--m-linie);
+  background: var(--m-glas); color: var(--m-text); display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font: 600 .875rem/1 var(--font); box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+  transition: background-color var(--t1) var(--ease), border-color var(--t1) var(--ease), transform var(--t1) var(--ease); }
+.meeting .m-knopf:hover, .meeting .m-knopf[aria-expanded="true"] { background: var(--m-flaeche-2); border-color: color-mix(in srgb, var(--accent) 45%, var(--m-linie)); }
+.meeting .m-knopf:active { transform: scale(.94); }
+.meeting .m-knopf.mit-text { width: auto; padding: 0 14px 0 12px; }
+.meeting .m-knopf .lbl { white-space: nowrap; }
+.meeting .m-knopf .pfeil { width: 14px; height: 14px; margin-left: -2px; transition: transform var(--t2) var(--ease); }
+.meeting .m-knopf[aria-expanded="true"] .pfeil { transform: rotate(180deg); }
+.meeting #seiten .m-knopf { width: 36px; height: 36px; border: 0; background: transparent; box-shadow: none; }
+@media (max-width: 560px) {
+  .meeting .m-kopf { gap: 8px; padding: 6px 10px; }
+  .meeting .m-kopf-rechts { gap: 6px; }
+  .meeting .m-knopf.mit-text { padding: 0 10px; }
+  .meeting .m-unter { white-space: nowrap; }
+}
+@media (max-width: 379px) {
+  .meeting #k-ansicht { padding: 0 8px 0 10px; }
+  .meeting #k-ansicht .lbl { display: none; }        /* sehr schmal: Symbol + ▾, Name bleibt im aria-label/Tooltip */
+}
+
+/* Sichtbarer Tooltip (data-tipp) bei Zeigen (nur echte Maus, kurz verzögert) UND Tastaturfokus – nicht nur title.
+   Am Handy hängt nichts daran: Beschriftungen sind sichtbar bzw. die Funktion steht mit Text im „Mehr“-Menü.
+   Versteckt = display: none (ein unsichtbares, absolut gesetztes ::after zählte sonst zur Scrollbreite des Knopfs);
+   eingeblendet wird per Animation (nur opacity/translate), bei Zeigen 450 ms verzögert. */
+.meeting [data-tipp]::after {
+  content: attr(data-tipp); display: none; position: absolute; z-index: 45; top: calc(100% + 8px); right: 0; bottom: auto; left: auto;
+  width: max-content; max-width: min(280px, calc(100vw - 24px)); padding: 6px 10px; border-radius: 10px; pointer-events: none;
+  background: var(--m-flaeche); color: var(--m-text); border: 1px solid var(--m-linie); box-shadow: var(--m-schatten);
+  font: 600 .8125rem/1.3 var(--font); text-align: left; white-space: normal; letter-spacing: 0; text-transform: none;
+  translate: var(--tx, 0) 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .meeting [data-tipp]:hover::after { display: block; animation: tipp-ein var(--t1) var(--ease) 450ms both; }
+}
+.meeting [data-tipp]:focus-visible::after { display: block; animation: tipp-ein var(--t1) var(--ease) both; }
+.meeting .tipp-ruhe [data-tipp]:focus-visible:not(:hover)::after { display: none; }   /* Startfokus auf dem Mikro: erst nach der ersten Taste */
+.meeting [data-tipp][aria-expanded="true"]::after { display: none; }
+@keyframes tipp-ein { from { opacity: 0; translate: var(--tx, 0) var(--ty, -4px); } }
+.meeting .icon-btn[data-tipp] { position: relative; }
+
+/* Untere Leiste: schwebende Glas-Kapsel */
+.meeting .m-leiste { justify-self: center; width: max-content; max-width: calc(100% - 16px); margin: 2px 8px 10px; padding: 6px; gap: 6px;
+  justify-content: center; overflow: visible; border-radius: var(--r-pill); background: var(--m-glas); border: 1px solid var(--m-linie); box-shadow: var(--m-schatten); }
+.meeting .m-gruppe { gap: 2px; align-items: center; }
+.meeting .m-gruppe + .m-gruppe { padding-left: 6px; border-left: 1px solid var(--m-linie); }
+.meeting .steuer { min-width: 68px; min-height: 0; padding: 4px 6px 6px; gap: 3px; border-radius: 20px; background: transparent; color: var(--m-text);
+  font: 500 .75rem/1.15 var(--font); transition: color var(--t1) var(--ease), transform var(--t1) var(--ease); }
+.meeting .steuer:hover { background: transparent; }
+.meeting .steuer:active { transform: scale(.94); }
+.meeting .steuer::before { content: ""; position: absolute; top: 4px; left: 50%; width: 44px; height: 44px; margin-left: -22px; border-radius: 50%;
+  background: var(--m-ziel); transition: background-color var(--t1) var(--ease), box-shadow var(--t1) var(--ease); }
+.meeting .steuer:hover::before { background: var(--m-ziel-hover); }
+.meeting .steuer > svg { position: relative; width: 24px; height: 24px; margin: 10px; }
+.meeting .steuer .lbl { white-space: nowrap; }
+.meeting .steuer .pegel-punkt { top: 4px; width: 44px; height: 44px; margin-left: -22px; }
+.meeting .steuer .zaehler { top: 2px; right: calc(50% - 28px); box-shadow: 0 0 0 2px var(--m-flaeche); }
+/* Zustände deutlich und nicht nur über Farbe: Symbol (durchgestrichen) und Beschriftung wechseln mit */
+.meeting .steuer.aus::before { background: var(--m-rot); }
+.meeting .steuer.aus:hover::before { background: var(--m-rot-hover); }
+.meeting .steuer.aus > svg { color: #fff; }
+.meeting .steuer.an::before, .meeting .m-gruppe.mitte .steuer[aria-pressed="true"]::before {
+  background: color-mix(in srgb, var(--accent) 24%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent); }
+.meeting .m-gruppe.mitte .steuer[aria-pressed="true"] > svg { color: var(--accent); }
+.meeting .steuer.aktiv-gruen::before, .meeting .m-gruppe.mitte .steuer.aktiv-gruen::before {
+  background: color-mix(in srgb, #3ddc6f 22%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #3ddc6f 60%, transparent); }
+:root[data-modus="hell"] .meeting .m-gruppe.mitte .steuer.aktiv-gruen::before { background: color-mix(in srgb, #138a3d 16%, transparent); box-shadow: inset 0 0 0 1.5px #138a3d; }
+.meeting .m-gruppe.mitte .steuer.aktiv-gruen > svg { color: inherit; }
+.meeting .steuer:disabled::before { background: var(--m-ziel); }
+.meeting .steuer:not(.auflegen)[aria-expanded="true"]::before { background: color-mix(in srgb, var(--accent) 24%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent); }
+/* Verlassen: rote Pille */
+.meeting .steuer.auflegen { display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding: 0 20px 0 16px; margin: 0 2px;
+  border-radius: var(--r-pill); background: var(--m-rot); color: #fff; font: 600 .9375rem/1 var(--font); box-shadow: 0 8px 24px rgba(212, 42, 58, .32); }
+.meeting .steuer.auflegen::before { display: none; }
+.meeting .steuer.auflegen > svg { margin: 0; }
+.meeting .steuer.auflegen:hover { background: var(--m-rot-hover); }
+/* Tooltips der Leiste: über dem Knopf (mittig), an den Rändern der Kapsel bündig */
+.meeting .steuer[data-tipp]::after { top: auto; bottom: calc(100% + 10px); left: 50%; right: auto; --tx: -50%; --ty: 4px; }
+.meeting .m-gruppe:first-child .steuer[data-tipp]::after { left: 0; --tx: 0; }
+.meeting .m-gruppe:last-child .steuer[data-tipp]::after { left: auto; right: 0; --tx: 0; }
+
+/* Kompakt (schmal oder Handy quer): nur runde Ziele (46 px), Beschriftung im Tooltip bzw. zugänglichen Namen */
+@media (max-width: 760px), (orientation: landscape) and (max-height: 520px) {
+  .meeting .m-leiste { padding: 4px; gap: 4px; margin-bottom: 8px; }
+  .meeting .m-gruppe + .m-gruppe { padding-left: 4px; }
+  .meeting .steuer { width: 46px; min-width: 46px; height: 46px; min-height: 46px; padding: 0; border-radius: 50%; }
+  .meeting .steuer::before { top: 1px; }
+  .meeting .steuer > svg { margin: 0; }
+  .meeting .steuer .lbl { display: none; }
+  .meeting .steuer .pegel-punkt { top: 1px; }
+  .meeting .steuer .zaehler { top: -3px; right: -3px; }
+  .meeting .steuer.auflegen { width: auto; min-width: 58px; height: 46px; min-height: 46px; padding: 0 16px; border-radius: var(--r-pill); justify-content: center; }
+}
+@media (max-width: 420px) {
+  .meeting .m-leiste { gap: 2px; }
+  .meeting .m-gruppe + .m-gruppe { padding-left: 0; border-left: 0; }
+}
+@media (max-width: 339px) { .meeting .m-leiste { overflow-x: auto; } }
+
+/* Seitenleiste: Glasfläche, Reiter als Pillen (rollen seitlich, wenn Fragen/Notizen/Dateien dazukommen) */
+.meeting .seitenleiste { border-radius: 24px; background: var(--m-glas-stark); border: 1px solid var(--m-linie); box-shadow: var(--m-schatten); }
+.meeting .leiste-kopf { padding: 10px; gap: 6px; }
+.meeting .leiste-kopf .umschalter { display: flex; gap: 2px; min-width: 0; padding: 4px; border-radius: var(--r-pill); background: var(--m-ziel); border: 1px solid var(--m-linie);
+  overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.meeting .leiste-kopf .umschalter::-webkit-scrollbar { display: none; }
+.meeting .leiste-kopf .umschalter button { flex: none; min-height: 40px; padding: 0 14px; border-radius: var(--r-pill); color: var(--m-sec); white-space: nowrap;
+  transition: color var(--t1) var(--ease), background-color var(--t1) var(--ease); }
+.meeting .leiste-kopf .umschalter button:hover { color: var(--m-text); background: var(--m-ziel-hover); }
+.meeting .leiste-kopf .umschalter [aria-selected="true"] { color: var(--m-text); background: color-mix(in srgb, var(--accent) 22%, var(--m-flaeche));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.meeting .leiste-kopf .umschalter button:focus-visible { outline-offset: -3px; }
+.meeting .leiste-kopf .icon-btn { border: 1px solid var(--m-linie); background: var(--m-ziel); }
+.meeting .leiste-kopf .icon-btn:hover { background: var(--m-ziel-hover); }
+@media (pointer: coarse) { .meeting .leiste-kopf .umschalter button { min-height: 44px; } }
+@media (max-width: 960px) { .meeting .seitenleiste { border-radius: 24px 0 0 24px; background: var(--m-flaeche); } }   /* liegt über dem Video: deckend */
+@media (max-width: 420px) { .meeting .seitenleiste { border-radius: 0; border-width: 0; } }
+/* Menüs im Meeting (Mehr, Verlassen, Ansicht, Kachel-Menü): runder, wie die Aufklapp-Menüs */
+body.raum-seite .menue { border-radius: 20px; box-shadow: var(--schatten-hoch); }
+body.raum-seite .menue [role^="menuitem"] { border-radius: 12px; }
+@media (prefers-reduced-transparency: reduce) { .meeting { --m-glas: var(--m-flaeche); --m-glas-stark: var(--m-flaeche); } }
+@media (prefers-reduced-motion: reduce) {
+  .meeting .steuer, .meeting .steuer::before, .meeting .m-knopf, .meeting .m-knopf .pfeil { transition: none; }
+  .meeting [data-tipp]::after, .meeting .steuer[data-tipp]::after { --ty: 0; }     /* Tooltip nur einblenden, nicht gleiten */
+  .meeting .steuer:active, .meeting .m-knopf:active { transform: none; }
+}
+
+/* ═══ Sprachwahl (Umbau 2026-12) ═══ */
+/* „Deutsch ▾“ / „English ▾“ zeigt die AKTUELLE Sprache, am Handy „DE ▾“ (der lange Name bleibt für Screenreader im
+   Namen, nur optisch versteckt). Menü (ausklapp.js) mit beiden Sprachen: Kürzel-Plakette, Name, Häkchen. */
+.sprach-schalter { gap: 6px; padding: 0 12px 0 14px; }
+.sprach-schalter svg { width: 14px; height: 14px; transition: transform var(--t2) var(--ease); }
+.sprach-schalter[aria-expanded="true"] { border-color: color-mix(in srgb, var(--accent) 55%, var(--card-line)); background: var(--tile-hover); }
+.sprach-schalter[aria-expanded="true"] svg { transform: rotate(180deg); }
+.sprache-kurz { display: none; }
+@media (max-width: 520px) {
+  .sprache-lang { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: -1px; }
+  .sprache-kurz { display: inline; letter-spacing: .02em; }
+  .sprach-schalter { padding: 0 10px 0 12px; }
+}
+.sprach-menue { min-width: 190px; }
+.sprach-menue .sprache-kuerzel { display: inline-grid; place-items: center; flex: none; width: 30px; height: 22px; border-radius: 7px;
+  font: 700 .6875rem/1 var(--font); letter-spacing: .04em; color: var(--sec); background: var(--tile); border: 1px solid var(--card-line); }
+.sprach-menue [aria-checked="true"] { font-weight: 600; }
+.sprach-menue [aria-checked="true"] .sprache-kuerzel { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+@media (prefers-reduced-motion: reduce) { .sprach-schalter svg { transition: none; } }

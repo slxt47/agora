@@ -981,7 +981,9 @@ with sync_playwright() as p:
         enp.wait_for_selector('#abgemeldet:not([hidden])')
         if enp.evaluate("document.documentElement.lang") != 'en': fehler.append('Englisch: <html lang> nicht en')
         if 'Meet without detours' not in enp.inner_text('h1'): fehler.append('Englisch: Startseite nicht übersetzt')
-        if enp.inner_text('[data-sprach-schalter]') != 'DE': fehler.append('Englisch: Sprachschalter fehlt')
+        # Sprachwahl zeigt die AKTUELLE Sprache („English ▾“), zugänglicher Name „Language: English – choose language“
+        if enp.get_attribute('[data-sprach-schalter]', 'data-sprach-schalter') != 'en' or 'English' not in enp.inner_text('[data-sprach-schalter] .sprache-lang'):
+            fehler.append('Englisch: Sprachwahl zeigt nicht „English“')
         if '(German)' not in enp.inner_text('footer'): fehler.append('Englisch: Hinweis (German) bei Rechtstexten fehlt')
         enp.screenshot(path=OUT + '40a-en-start.png')
         deutsch_rest(enp, 'Start')
@@ -1060,12 +1062,15 @@ with sync_playwright() as p:
         dp = dsw.new_page(); beobachten(dp, 'schalter')
         dp.goto(B + '/')
         if dp.evaluate("document.documentElement.lang") != 'de': fehler.append('Sprachschalter: deutscher Browser nicht deutsch')
-        dp.click('[data-sprach-schalter="en"]')
-        dp.wait_for_selector('html[lang=en] [data-sprach-schalter="de"]')
+        # Sprachwahl: Knopf zeigt die aktuelle Sprache und öffnet ein Menü; Wechsel über den Menüeintrag [data-sprache=…]
+        dp.click('[data-sprach-schalter="de"]')
+        dp.click('[data-sprache="en"]')
+        dp.wait_for_selector('html[lang=en] [data-sprach-schalter="en"]')
         dp.reload()
         if dp.evaluate("document.documentElement.lang") != 'en': fehler.append('Sprachschalter: Wahl nicht gemerkt')
-        dp.click('[data-sprach-schalter="de"]')
-        dp.wait_for_selector('html[lang=de] [data-sprach-schalter="en"]')
+        dp.click('[data-sprach-schalter="en"]')
+        dp.click('[data-sprache="de"]')
+        dp.wait_for_selector('html[lang=de] [data-sprach-schalter="de"]')
         dsw.close()
         print('Englisch: Start, Konto, Lobby, Meeting, Gast, Sprachschalter geprüft')
         # ==== Ende Block Englisch ====

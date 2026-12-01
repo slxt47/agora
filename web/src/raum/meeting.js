@@ -166,6 +166,10 @@ export class Meeting {
     addEventListener('beforeunload', (e) => { if (this.rekorder?.laeuft) { e.preventDefault(); e.returnValue = ''; } });
     document.title = `${this.raum.titel || this.code} – Agora`;
     if (this.istMod()) this.leute.warteraumLaden();
+    // Startfokus (für Tastatur und Screenreader) ohne aufspringenden Tooltip – der zeigt sich erst nach der ersten Taste
+    const leiste = $('.m-leiste');
+    leiste.classList.add('tipp-ruhe');
+    document.addEventListener('keydown', () => leiste.classList.remove('tipp-ruhe'), { once: true, capture: true });
     $('#s-mic').focus({ preventScroll: true });
   }
 
@@ -387,21 +391,31 @@ export class Meeting {
   oberflaeche() {
     $('#m-titel').textContent = this.raum.titel || t('meeting.ohneTitel');
     $('#m-code').textContent = this.code;
-    const k = (id, sym, label, fn) => { const b = $(id); b.innerHTML = icon(sym); b.setAttribute('aria-label', label); b.title = label; b.addEventListener('click', fn); };
-    k('#k-vollbild', 'vollbild', t('meeting.vollbild'), () => this.vollbild());
-    k('#k-info', 'info', t('meeting.info'), (e) => this.infoMenue(e.currentTarget));
-    k('#k-hilfe', 'tastatur', t('meeting.tastenkuerzel'), () => this.hilfe());
-    k('#k-ansicht', 'galerie', '', () => {
-      this.buehne.ansichtSetzen(this.buehne.effektiveAnsicht() === 'galerie' ? 'sprecher' : 'galerie');
-    });
+    // Kopfleiste rechts (Umbau 2026-12): „Ansicht“ (zeigt die aktuelle Ansicht, öffnet die Auswahl) und „Infos“ mit
+    // sichtbarer Beschriftung; Vollbild und Hell/Dunkel als Symbol mit sichtbarem Tooltip (data-tipp, bei Zeigen UND
+    // Tastaturfokus, siehe app.css „Meeting-Leiste“). Tastenkürzel stehen im „Mehr“-Menü (und auf „?“), am Handy auch
+    // Infos und Vollbild – so hängt nichts am Hovern.
+    $('#k-ansicht').addEventListener('click', (e) => this.ansichtMenue(e.currentTarget));
+    $('#k-ansicht').setAttribute('aria-haspopup', 'menu');
+    $('#k-ansicht').setAttribute('aria-expanded', 'false');
+    kopfKnopf($('#k-info'), 'info', t('meeting.info'), t('mtg.infoKurz'));
+    $('#k-info').addEventListener('click', (e) => this.infoMenue(e.currentTarget));
+    kopfKnopf($('#k-vollbild'), 'vollbild', `${t('meeting.vollbild')} (F)`);
+    $('#k-vollbild').addEventListener('click', () => this.vollbild());
+    const modus = $('.m-kopf [data-modus-schalter]');
+    if (modus) {           // modus.js setzt title/aria-label bei jedem Wechsel – als sichtbaren Tooltip übernehmen
+      const tipp = () => { if (modus.title) { modus.dataset.tipp = modus.title; modus.removeAttribute('title'); } };
+      new MutationObserver(tipp).observe(modus, { attributes: true, attributeFilter: ['title'] });
+      tipp();
+    }
     if (!document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen) $('#k-vollbild').hidden = true;
     document.addEventListener('fullscreenchange', () => {
       const an = !!document.fullscreenElement;
-      $('#k-vollbild').innerHTML = icon(an ? 'vollbildAus' : 'vollbild');
-      $('#k-vollbild').setAttribute('aria-label', an ? t('meeting.vollbildAus') : t('meeting.vollbild'));
+      kopfKnopf($('#k-vollbild'), an ? 'vollbildAus' : 'vollbild', `${an ? t('meeting.vollbildAus') : t('meeting.vollbild')} (F)`);
     });
     $('#leiste-zu').innerHTML = icon('schliessen');
     $('#leiste-zu').setAttribute('aria-label', t('meeting.leisteZu'));
+    $('#leiste-zu').dataset.tipp = t('meeting.leisteZu');
     $('#leiste-zu').addEventListener('click', () => this.leisteSchliessen());
     $('#tab-chat').addEventListener('click', () => this.leisteOeffnen('chat'));
     $('#tab-leute').addEventListener('click', () => this.leisteOeffnen('leute'));
@@ -430,7 +444,8 @@ export class Meeting {
     const woerter = (x) => ` ${x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;    // wortweise wie axe: „Stumm“ ≠ „stummschalten“
     if (!woerter(label).includes(woerter(text))) label = `${text} – ${label}`;
     b.setAttribute('aria-label', label);
-    b.title = label;
+    b.dataset.tipp = label;          // sichtbarer Tooltip (app.css) statt title – auch bei Tastaturfokus
+    b.removeAttribute('title');
     if (gedrueckt !== undefined) b.setAttribute('aria-pressed', String(gedrueckt));
     b.className = `steuer ${klasse}`.trim();
     return b;
@@ -501,12 +516,26 @@ export class Meeting {
     }
   }
 
+  /** Knopf „Ansicht“: zeigt die AKTUELLE Ansicht („Galerie ▾“), Klick öffnet die Auswahl (wie die Sprachwahl). */
   ansichtKnopf() {
     const b = $('#k-ansicht');
     const galerie = this.buehne.effektiveAnsicht() === 'galerie';
-    b.innerHTML = icon(galerie ? 'sprecher' : 'galerie');
-    const label = galerie ? t('meeting.sprecheransicht') : t('meeting.galerieansicht');
-    b.setAttribute('aria-label', label); b.title = label;
+    const kurz = galerie ? t('mtg.ansichtGalerie') : t('mtg.ansichtSprecher');
+    b.innerHTML = icon(galerie ? 'galerie' : 'sprecher') + PFEIL;
+    b.insertBefore(h('span', { class: 'lbl' }, kurz), b.lastChild);
+    b.setAttribute('aria-label', t('mtg.ansichtKnopf', { ansicht: kurz }));
+    b.dataset.tipp = t('meeting.ansichtWechseln');
+    b.removeAttribute('title');
+  }
+
+  ansichtMenue(anker) {
+    const jetzt = this.buehne.effektiveAnsicht();
+    menue(anker, [
+      { text: t('meeting.galerieansicht'), symbol: 'galerie', an: jetzt === 'galerie', aktion: () => this.buehne.ansichtSetzen('galerie') },
+      { text: t('meeting.sprecheransicht'), symbol: 'sprecher', an: jetzt === 'sprecher', aktion: () => this.buehne.ansichtSetzen('sprecher') },
+      '-',
+      { text: t('einst.selbstAusblenden'), symbol: 'augeAus', an: this.buehne.selbstAus, aktion: () => this.selbstUmschalten() },
+    ], { label: t('mtg.ansicht'), oben: false });
   }
 
   zeitAnzeigen() {
@@ -769,6 +798,9 @@ export class Meeting {
       this.audioModi.menueEintrag(),
       '-',
       { text: t('meeting.linkKopieren'), symbol: 'link', aktion: () => kopieren(this.einladeLink(), t('meeting.linkKopiert')) },
+      // Kopfleiste am Handy: „Infos“ ist dort ausgeblendet, Vollbild nur ein Symbol – hier mit Text
+      $('#k-info').offsetParent ? null : { text: t('meeting.info'), symbol: 'info', aktion: () => this.infoMenue(anker) },
+      $('#k-vollbild').hidden ? null : { text: document.fullscreenElement ? t('meeting.vollbildAus') : t('meeting.vollbild'), symbol: 'vollbild', aktion: () => this.vollbild() },
       { text: t('einst.titel'), symbol: 'zahnrad', aktion: () => this.einstellungen() },
       { text: t('meeting.tastenkuerzel'), symbol: 'tastatur', aktion: () => this.hilfe() },
     ], { label: t('steuer.mehr') });
@@ -1037,4 +1069,15 @@ export class Meeting {
     laufenderUpload?.classList.remove('upload-schwebend');
     this.onEnde(art, blob?.size ? (ziel) => this.aufnahmeSichern(blob, dauer, ziel) : null, laufenderUpload, { feedback: this.statistik?.feedback() });
   }
+}
+
+const PFEIL = '<svg class="pfeil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
+/** Knopf der Kopfleiste: Symbol + sichtbare Kurz-Beschriftung (.lbl) oder nur Symbol; Tooltip (data-tipp) mit vollem Namen. */
+function kopfKnopf(b, sym, label, kurz) {
+  b.innerHTML = icon(sym);
+  if (kurz) b.append(h('span', { class: 'lbl' }, kurz));
+  b.setAttribute('aria-label', label);
+  b.dataset.tipp = label;
+  b.removeAttribute('title');
 }

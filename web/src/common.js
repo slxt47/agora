@@ -114,27 +114,33 @@ export async function spracheWaehlen(neu, { imKonto = angemeldet } = {}) {
   if (!spracheWechseln(neu)) toast(t('sprache.nichtGespeichert'), 'err');
 }
 
-// ---------------------------------------------------------------- Sprachwahl
+// ---------------------------------------------------------------- Sprachwahl (Umbau 2026-12)
 // „Deutsch ▾“ / „English ▾“ (zeigt die AKTUELLE Sprache, am Handy „DE ▾“) vor jedem Hell/Dunkel-Schalter in der
-// Kopfzeile (.bar); öffnet ein Menü mit beiden Sprachen. Im Meeting (eigene Kopfleiste) nicht.
+// Kopfzeile (.bar); öffnet ein kleines Menü mit beiden Sprachen (je in ihrer eigenen Sprache, lang-Attribut, Häkchen).
+// Zugänglicher Name aus dem Inhalt: „Sprache: Deutsch – Sprache wählen“ – der lange Name bleibt auch am Handy für
+// Screenreader (dort nur optisch versteckt), das Kürzel „DE“ ist aria-hidden. Im Meeting (eigene Kopfleiste) nicht –
+// ein Wechsel lädt die Seite neu.
 const SPRACH_NAMEN = { de: ['Deutsch', 'DE'], en: ['English', 'EN'] };
 function sprachSchalter() {
   for (const m of document.querySelectorAll('.bar [data-modus-schalter]')) {
     if (m.parentElement.querySelector('[data-sprach-schalter]')) continue;
     const jetzt = aktuelleSprache();
-    const b = h('button', { type: 'button', class: 'pille-link sprach-schalter', 'data-sprach-schalter': jetzt, title: t('ui.spracheWaehlen') },
-      h('span', { class: 'sprache-lang' }, SPRACH_NAMEN[jetzt][0]), h('span', { class: 'sprache-kurz' }, SPRACH_NAMEN[jetzt][1]),
-      h('span', { class: 'nur-sr' }, ` – ${t('ui.spracheWaehlen')}`));
+    const b = h('button', { type: 'button', class: 'pille-link sprach-schalter', 'data-sprach-schalter': jetzt },
+      h('span', { class: 'nur-sr' }, `${t('sprache.knopfVor')} `),
+      h('span', { class: 'sprache-lang' }, SPRACH_NAMEN[jetzt][0]),
+      h('span', { class: 'sprache-kurz', 'aria-hidden': 'true' }, SPRACH_NAMEN[jetzt][1]),
+      h('span', { class: 'nur-sr' }, ` – ${t('sprache.waehlen')}`));
     b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
-    const menue = h('div', {}, SPRACHEN.map((s) => {
-      const p = menuePunkt(h('button', { type: 'button', lang: s, 'data-sprache': s, onclick: () => { if (s !== jetzt) spracheWaehlen(s); } }, SPRACH_NAMEN[s][0]));
+    const menue = h('div', { class: 'sprach-menue' }, SPRACHEN.map((s) => {
+      const p = menuePunkt(h('button', { type: 'button', lang: s, 'data-sprache': s, onclick: () => { if (s !== jetzt) spracheWaehlen(s); } },
+        h('span', { class: 'sprache-kuerzel', 'aria-hidden': 'true' }, SPRACH_NAMEN[s][1]), SPRACH_NAMEN[s][0]));
       p.setAttribute('role', 'menuitemradio');
       p.setAttribute('aria-checked', String(s === jetzt));
       return p;
     }));
     m.before(b);
     document.body.append(menue);
-    ausklappMenue(b, menue, { label: t('ui.sprache') });
+    ausklappMenue(b, menue, { label: t('sprache.label') });
   }
 }
 

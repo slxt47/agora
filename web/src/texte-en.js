@@ -975,4 +975,14 @@ export const en = {
   'lobby.aus': "off",
   'lobby.fehlt': "unavailable",
   // ==== Ende Block Lobby ====
+  // ==== Block Meeting-Oberfläche + Sprachwahl (Umbau 2026-12) ====
+  'mtg.ansicht': "View",
+  'mtg.ansichtGalerie': "Gallery",
+  'mtg.ansichtSprecher': "Speaker",
+  'mtg.ansichtKnopf': "View: {ansicht} – choose view (G)",
+  'mtg.infoKurz': "Info",
+  'sprache.label': "Language",
+  'sprache.knopfVor': "Language:",
+  'sprache.waehlen': "Choose language",
+  // ==== Ende Block Meeting-Oberfläche + Sprachwahl ====
 };

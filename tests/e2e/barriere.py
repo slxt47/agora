@@ -160,6 +160,10 @@ def lauf(br, name, breite, hoehe, mobil, sprache, erster):
     time.sleep(1.5)
     code = code_aus(hp.url)
     pruefen(hp, name, 'lobby-host')
+    hp.click('#geraete-klappe summary')          # „Geräte & Ton“ aufgeklappt: Auswahlfelder, Lautsprecher testen
+    time.sleep(0.5)
+    pruefen(hp, name, 'lobby-geraete')
+    hp.click('#geraete-klappe summary')
     # Gast: eigener Kontext ohne Konto (Lobby mit Namensfeld), danach im Meeting für eine zweite Kachel
     gctx = br.new_context(**opt)
     gp = gctx.new_page()

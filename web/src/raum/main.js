@@ -32,6 +32,7 @@ async function start() {
   document.title = `${raum.titel || code} – Agora`;
   $('#raum-titel').textContent = raum.titel || t('meeting.ohneTitel');
   $('#raum-info').textContent = [raum.besitzer_name ? t('meeting.gastgeber', { name: raum.besitzer_name }) : '', code].filter(Boolean).join(' · ');
+  $('#warte-raum').textContent = [raum.titel || t('meeting.ohneTitel'), raum.besitzer_name ? t('meeting.gastgeber', { name: raum.besitzer_name }) : ''].filter(Boolean).join(' · ');
   const merkmale = [];
   if (raum.aktiv) merkmale.push(['ok', t('raum.laeuft')]);
   if (raum.passcode_noetig) merkmale.push(['', t('konto.passcode')]);

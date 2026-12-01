@@ -971,4 +971,12 @@ export const de = {
   'ui.kopieren': "Kopieren",
   'ui.mehrAktionen': "Weitere Aktionen: {titel}",
   // ==== Ende Block Oberfläche ====
+  // ==== Block Lobby (Umbau 2026-12, web/raum.html + raum/lobby.js) ====
+  'lobby.geraeteUndTon': "Geräte & Ton",
+  'lobby.kurzMikro': "Mikro: {name}",
+  'lobby.kurzKamera': "Kamera: {name}",
+  'lobby.an': "an",
+  'lobby.aus': "aus",
+  'lobby.fehlt': "nicht verfügbar",
+  // ==== Ende Block Lobby ====
 };

@@ -38,8 +38,7 @@ export async function vorlagenLaden() {
   } catch (e) { ul.replaceChildren(h('li', { class: 'leer' }, e.message)); return; }
   ul.replaceChildren();
   if (!vorlagen.length) {
-    ul.append(h('li', { class: 'leer' }, h('span', {}, t('vorlage.keine')),
-      h('div', { class: 'leer-aktion' }, knopf(t('html.neueVorlage'), { klasse: 'btn klein', symbol: 'plus', onclick: () => vorlageDialog() }))));
+    ul.append(h('li', { class: 'leer' }, t('vorlage.keine')));      // nächste Aktion: „Neue Vorlage“ steht direkt darüber
     return;
   }
   for (const v of vorlagen) ul.append(eintrag(v));

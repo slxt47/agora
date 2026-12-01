@@ -449,6 +449,7 @@ main.start { max-width: 1080px; gap: clamp(28px, 6vw, 56px); padding-top: clamp(
 /* Erster Aufruf: Hero taucht gestaffelt auf (CSS, kein Skript nötig – kein Flackern) */
 @media (prefers-reduced-motion: no-preference) {
   .start-hero > * { animation: auftauchen var(--t3) var(--ease) both; }
+  .start-hero > h1 { animation-name: heben; }        /* Überschrift ist das LCP-Element: nur Bewegung, sofort sichtbar */
   .start-hero > :nth-child(2) { animation-delay: 70ms; }
   .start-hero > :nth-child(3) { animation-delay: 140ms; }
   .start-hero > :nth-child(4) { animation-delay: 210ms; }
@@ -566,9 +567,11 @@ ol.anleitung { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
   ::view-transition-group(kopf) { animation-duration: 0s; }
 }
 @keyframes auftauchen { from { opacity: 0; transform: translateY(18px); } }
+@keyframes heben { from { transform: translateY(14px); } }
 @keyframes ansicht-rein { from { opacity: 0; transform: translateY(10px); } }
 @keyframes seite-raus { to { opacity: 0; transform: translateY(-8px); } }
 @keyframes seite-rein { from { opacity: 0; transform: translateY(14px); } }
 /* Dialoge: Hintergrund leicht unscharf, Blatt gleitet herein */
 dialog.blatt::backdrop { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+:root[data-modus="hell"] dialog.blatt::backdrop { background: rgba(40, 30, 90, .28); }
 dialog.blatt[open] { animation: blatt-ein var(--t2) var(--ease); }

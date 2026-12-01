@@ -66,7 +66,12 @@ def test_e2ee_fragment_und_personendaten_nie_gespeichert():
                    f'k={geheim}\n%23k%3D{geheim}',
             seite=f'/r/qrs-tuvw-xyz#k={geheim}')
     bericht(c, art='api', nachricht=f'GET /api/aufnahmen/AbCdEfGhIjKlMnOpQrStUv/datei?token={geheim} → 503', seite=f'/a/{geheim}')
-    dump = '\n'.join(db.verbindung().iterdump())
+    # Nur die Tabellen des Fehler-Monitorings prüfen: andere Tests legen legitim z. B. Links mit agora.slxt.dev in der DB ab
+    # (Einbetten, Webhooks, Mails) – ein Hintergrund-Job konnte das während dieses Tests schreiben (seltener Fehlalarm).
+    con = db.verbindung()
+    tabellen = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'fehler%'")]
+    assert tabellen, 'keine fehler-Tabellen gefunden'
+    dump = '\n'.join(repr(tuple(r)) for t in tabellen for r in con.execute(f'SELECT * FROM {t}'))
     for verboten in (geheim, 'qrs-tuvw-xyz', 'ada@example.org', '203.0.113.9', 'agora.slxt.dev', 'pc=1234', 'AbCdEfGhIjKlMnOpQrStUv'):
         assert verboten not in dump, verboten
     g = gruppen()

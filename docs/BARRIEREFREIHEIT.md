@@ -14,10 +14,12 @@ Seite gegeben – die App lädt es nie, die CSP bleibt unverändert. Geprüft we
 `wcag2aa`, `wcag21a`, `wcag21aa`.
 
 **Ansichten** (je hell und dunkel, 1440 × 900 und 390 × 844 mit Touch, Deutsch und Englisch = 8 Fassungen):
-Start (abgemeldet, mit Anmelde-Fehlermeldung, Registrieren, angemeldet) · Konto (Meetings, Planen-Dialog, Profil,
+Start (abgemeldet, Anmelde-Dialog, mit Anmelde-Fehlermeldung, Registrieren, angemeldet) · Konto (Meetings, offenes
+„⋯“-Menü, Planen-Dialog, Profil,
 Teams, Entwickler, Aufnahmen) · Lobby als Host und als Gast · Meeting mit zwei Personen (Galerie, Chat als Host und
 Gast, Teilnehmende, Mehr-, Reaktions- und Verlassen-Menü offen, Einstellungen) · Ende-Ansicht · Admin (Übersicht,
-Konten, Meetings, Protokoll, Status) · Status-Seite · unbekannter Raum.
+Konten, Meetings, Protokoll, Status) · Status-Seite · unbekannter Raum. Menüs und Tastatur: siehe
+[OBERFLAECHE.md](OBERFLAECHE.md) (Menu-Button-Muster, Esc gibt den Fokus zurück).
 
 **Abbruch** (Exit 1) bei Verstößen der Stufe serious/critical, bei Ablauffehlern, bei waagrechtem Überlauf (Seite
 breiter als das Fenster, Elemente ragen heraus) und bei „null“/„undefined“ als sichtbarem Text. Ergebnis:

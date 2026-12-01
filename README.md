@@ -193,6 +193,21 @@ Videokonferenzen direkt im Browser, ohne Installation. Selbst gehostet, im slxt-
     aus; Zuschauerseite `/h/<code>` ohne WebRTC (Safari nativ, sonst hls.js selbst gehostet), ≈ 10–20 s Verzögerung,
     öffentlich oder nur mit persönlichem Anmeldelink, ungefähre Zuschauerzahl für den Host, Dateien 1 h nach dem Ende gelöscht.
 
+## Oberfläche
+
+Aussehen und Bewegung wie **slxt.dev**: Nachthimmel mit Nebel, funkelnden Sternen in zwei Lagen und Sternschnuppen über
+die ganze Seitenhöhe (hell: Dämmerung), Glas-Kopfzeile, Glaskarten, Pillen-Knöpfe, Überschriften mit Verlauf. Eine
+Easing-Kurve, drei Dauern (200/400/700 ms), nur `transform`/`opacity`; alles aus bei „Bewegung reduzieren“, im Meeting
+steht der Himmel still. Standard dunkel mit Hell/Dunkel-Schalter, Sprachwahl zeigt die aktuelle Sprache („Deutsch ▾“).
+
+- **Start:** zentrierter Hero, ein großes Feld „Code oder Link“ + „Beitreten“, angemeldet groß „Neues Meeting“ und
+  Kacheln für Persönlichen Raum, Planen, Aufnahmen. Anmelden/Registrieren (inkl. Passwort vergessen, Bestätigung
+  erneut, Zwei-Faktor, SSO) im Dialog hinter „Anmelden“ oben rechts.
+- **Konto:** Reiter als Pillen; je Meeting nur „Starten“ + „Link kopieren“, alles andere im „⋯“-Menü (Tastatur:
+  Pfeile, Esc, Fokus zurück).
+
+Aufbau (Tokens, Himmel, Animationen, Menüs): [`docs/OBERFLAECHE.md`](docs/OBERFLAECHE.md).
+
 ## Aufbau
 
 | Teil | Technik |

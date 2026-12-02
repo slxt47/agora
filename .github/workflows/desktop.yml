@@ -31,8 +31,8 @@ jobs:
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'      # keine Zertifikate suchen; macOS signiert ad-hoc (identity "-")
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
       - name: Abhängigkeiten
         run: npm ci --no-audit --no-fund
@@ -103,7 +103,7 @@ jobs:
             done
           done
           ls -la dist/*.blockmap 2>/dev/null || echo "(keine .blockmap – AppImage trägt sie eingebettet)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: agora-desktop-${{ matrix.ziel }}
           path: |
@@ -157,11 +157,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: desktop/RELEASE-NOTES.md
           sparse-checkout-cone-mode: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: agora-desktop-*
           path: release

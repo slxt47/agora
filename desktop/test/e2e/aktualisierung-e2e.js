@@ -205,16 +205,16 @@ async function mac() {
     await r.feed.schliessen();
     pruefe(r.code === 0, `Exit ${r.code} – ${ereignisse(r.p)}`);
     await warten(() => plistWert(r.bundle, 'CFBundleShortVersionString') === NEU, 90, `Bundle hat Version ${NEU}`);
-    const pids = await warten(() => { const p = prozesseAus(r.bundle); return p.length ? p : null; }, 90, 'neue App läuft (open)');
-    // die neue App wertet beim Start aus, ob das Update geklappt hat (aktualisierung.json im Profil)
+    // Beweis für den Neustart: die neue Version (über `open` gestartet, Standardprofil) wertet beim Start
+    // aktualisierung.json aus und schreibt den Erfolg. Ob sie danach noch läuft, hängt vom Testlauf ab (mit dem
+    // Test-Haken prüft sie gegen den geschlossenen Feed und endet) – darum hier nicht geprüft.
     const status = await warten(() => { const s = JSON.parse(fs.readFileSync(statusDatei, 'utf8')); return s.zuletzt?.ergebnis === 'ok' && s.zuletzt.version === NEU && s; }, 90, 'neue App meldet Erfolg');
-    await schlafen(5000);
-    pruefe(prozesseAus(r.bundle).length > 0, 'neue App hat sich wieder beendet');
+    const gesehen = prozesseAus(r.bundle).length > 0;
     execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', r.bundle]);
     pruefe(reste(r.programme).length === 0, `Reste: ${reste(r.programme)}`);
-    for (const pid of prozesseAus(r.bundle)) { try { process.kill(pid, 'SIGTERM'); } catch { /* weg */ } }
+    spawnSync('/usr/bin/pkill', ['-9', '-f', path.join(r.bundle, 'Contents')]);
     feedPruefen(r.feed);
-    return `${ereignisse(r.p)}; Bundle ${NEU} läuft (pid ${pids[0]}), Status ${JSON.stringify(status.zuletzt)}`;
+    return `${ereignisse(r.p)}; Bundle ${NEU} gestartet${gesehen ? ' (läuft)' : ''}, Status ${JSON.stringify(status.zuletzt)}`;
   });
 }
 

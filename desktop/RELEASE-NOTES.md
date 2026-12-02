@@ -17,7 +17,8 @@ und „Automatisch aktualisieren“ (abschaltbar). Gefragt wird nur GitHub (dies
 - **Windows:** gilt für den Installer (`.exe`); die zip-Fassung meldet nur, dass es eine neue Version gibt.
 - **macOS:** Agora aktualisiert sich nur selbst, wenn es im Ordner **Programme** liegt (nicht direkt aus dem DMG
   gestartet) und dort ersetzt werden darf – sonst kommt ein Hinweis mit Link hierher. Nach einem Update fragt macOS
-  ggf. erneut nach Kamera, Mikrofon und Bedienungshilfen (die ad-hoc-Signatur ändert sich mit jeder Version).
+  ggf. erneut nach Kamera, Mikrofon und Bedienungshilfen und einmal nach dem Schlüsselbund-Eintrag „Agora Safe
+  Storage“ – bitte „Immer erlauben“ (die ad-hoc-Signatur ändert sich mit jeder Version).
 - **Linux:** das AppImage aktualisiert sich selbst (Tipp: in `Agora.AppImage` umbenennen, dann bleibt der Name gleich);
   das deb-Paket meldet nur, dass es eine neue Version gibt.
 
@@ -81,7 +82,8 @@ any identifier.
 - **Windows:** applies to the installer (`.exe`); the zip version only tells you that a new version is available.
 - **macOS:** Agora only updates itself when it lives in the **Applications** folder (not started directly from the
   DMG) and may be replaced there – otherwise you get a notice with a link here. After an update macOS may ask again for
-  camera, microphone and Accessibility (the ad-hoc signature changes with every version).
+  camera, microphone and Accessibility, and once for the keychain item “Agora Safe Storage” – please choose “Always
+  Allow” (the ad-hoc signature changes with every version).
 - **Linux:** the AppImage updates itself (tip: rename it to `Agora.AppImage` to keep the name); the deb package only
   tells you that a new version is available.
 

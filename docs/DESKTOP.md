@@ -222,7 +222,10 @@ mit jedem Build, Squirrel lehnt jedes Update ab. Deshalb ein eigener, kleiner Up
    räumt die App beim Start weg.
 
 Nach einem Update fragt macOS ggf. erneut nach Kamera/Mikrofon/Bedienungshilfen (die Freigaben hängen an der Signatur,
-und die ad-hoc-Signatur ändert sich mit jeder Version).
+und die ad-hoc-Signatur ändert sich mit jeder Version) und einmal nach dem Schlüsselbund-Eintrag **„Agora Safe
+Storage“** (Chromium verschlüsselt damit Cookies; die Zugriffsliste nennt nur das Bundle, das ihn angelegt hat) –
+„Immer erlauben“ wählen. Bleibt dieser Dialog unbeantwortet, kann die App beim Beenden hängen (im Workflow gesehen:
+dort löscht der Update-E2E-Schritt den Eintrag der Start-Probe vorher). Mit einer echten Signatur entfällt das.
 
 **Datenschutz:** Kontakt nur zu GitHub – `api.github.com` (Release-Liste), `github.com` (Atom-Rückfall, Downloads) und
 die Download-Weiterleitungen auf `*.githubusercontent.com` (heute `release-assets.githubusercontent.com`). Erzwungen in
@@ -264,7 +267,10 @@ die sha512 der Pakete, Blockmaps sind Updater-Daten).
   mit Range-Anfragen) mit den frisch gebauten Paketen und Metadaten aus `dist/`:
   - macOS (arm64): manipulierte sha512 → abgelehnt, Bundle unverändert, keine Reste; schreibgeschützter Ordner → nur
     Hinweis, nichts geladen; Update beim Beenden → Bundle hat die neue Version, Signatur gültig, keine App läuft;
-    Update mit Neustart → neue Version läuft (über `open`) und meldet beim Start den Erfolg in `aktualisierung.json`.
+    Update mit Neustart → neue Version startet (über `open`) und meldet beim Start den Erfolg in `aktualisierung.json`.
+    Vorher entfernt der Schritt Profil und Schlüsselbund-Eintrag „Agora Safe Storage“ der Start-Probe (sonst
+    Schlüsselbund-Dialog, den niemand beantwortet → die alte App hängt beim Beenden). Endet eine App nicht, zeigt der
+    Test Prozesse und `sample` des Hauptprozesses.
   - Windows (x64): zip-Fassung → nur Hinweis; alte Version still installieren (`/S`), Update mit Neustart → geladen
     wird nur `-win-x64.exe`, `Agora.exe` hat danach die neue Version, die neue Version startet und meldet den Erfolg.
   - Linux (x64, `xvfb-run`, AppImage ohne FUSE über `APPIMAGE_EXTRACT_AND_RUN=1`): entpackte App (wie deb) → nur

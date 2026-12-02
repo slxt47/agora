@@ -1,9 +1,18 @@
 # Play Console: Datensicherheit, Inhaltsbewertung, App-Inhalte
 
 Antworten für die Formulare unter **Play Console → Richtlinien → App-Inhalte**, abgeleitet aus dem Code (Stand
-30.11.2026). Die Android-App ist eine Trusted Web Activity: Sie selbst erhebt nichts und fordert keine Android-Rechte an
-(`mobil/android/app/src/main/AndroidManifest.xml` ohne `uses-permission`); alles läuft über die Web-App
+30.11.2026). Die Android-App ist eine Trusted Web Activity: Sie selbst erhebt nichts; alles läuft über die Web-App
 `agora.slxt.dev` in Chrome. Google verlangt trotzdem die Angaben für die Web-App, die die App anzeigt.
+
+**Selbst-Update (ab 1.1.0, nur die APK aus den GitHub-Releases):** Die App fragt etwa alle 12 h die öffentliche
+Release-Liste bei `api.github.com` ab und lädt neue Versionen von `github.com` bzw. GitHubs Download-Servern – ohne
+Konto, Geräte-ID, Cookies oder Gerätemodell (User-Agent fest `Agora-Android-Update`); GitHub sieht nur die IP-Adresse.
+Gespeichert wird nur auf dem Gerät (Zeitpunkte, gefundene Version, „Später“). Dafür stehen im Manifest `INTERNET`,
+`ACCESS_NETWORK_STATE` und `REQUEST_INSTALL_PACKAGES` (`update/`, docs/MOBIL.md „Auto-Update“). Für **Google Play**
+gilt das nicht: Bei Play-Installationen prüft die App nie selbst (Play erlaubt kein Selbst-Update), und vor einem
+Play-Upload muss `REQUEST_INSTALL_PACKAGES` aus dem Manifest – sonst verlangt die Play Console eine Begründung für das
+Recht, und Selbst-Updates sind keine. Im Formular ändert das Selbst-Update nichts (keine Nutzerdaten erhoben oder
+geteilt).
 
 Wenn sich am Server etwas ändert (z. B. KI-Zusammenfassung, Server-Aufnahme, Anmeldung mit Google/Microsoft/GitHub
 eingeschaltet), diese Datei und das Formular nachziehen.

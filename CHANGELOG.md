@@ -18,6 +18,10 @@
   `mobil/scripts/release-signieren.sh` signiert auf dem Server mit dem Upload-Schlüssel und veröffentlicht).
   Ohne gekaufte Zertifikate; die Mac-App ist jetzt ad-hoc signiert (`mac.identity: "-"`), sonst startet sie auf
   Apple-Chips nicht – der Workflow prüft Signatur und Start auf dem Mac-Runner.
+- Desktop-App 1.1.0: **automatische Updates** aus den GitHub-Releases (Prüfung 30 s nach dem Start, dann alle 6 h,
+  Download im Hintergrund, Installation beim Beenden oder per „Neu starten“; Windows-Installer und Linux-AppImage über
+  electron-updater, macOS mit eigenem Updater wegen der Ad-hoc-Signatur; `.deb` und Windows-Zip nur Hinweis).
+  Abschaltbar im Tray-Menü („Automatisch aktualisieren“). Wer 1.0.0 hat, installiert 1.1.0 einmal von Hand.
 - Android-App 1.1.0: **automatische Updates** aus den GitHub-Releases (Prüfung etwa alle 12 h, Hinweis beim Start mit
   „Jetzt aktualisieren“/„Später“, Prüfsumme und Signaturschlüssel werden vor der Installation geprüft, ohne Kennungen);
   fest mit dem Upload-Schlüssel signiert, daher ohne Adressleiste. Wer den Test-Build 1.0.0 hat, installiert einmal neu.
@@ -37,6 +41,10 @@
   draft with the unsigned APK, `mobil/scripts/release-signieren.sh` signs it on the server and publishes it). No
   purchased certificates; the Mac app is now ad-hoc signed so it starts on Apple silicon – the workflow checks
   signature and launch on the macOS runner.
+- Desktop app 1.1.0: **automatic updates** from the GitHub releases (check 30 s after start, then every 6 h, background
+  download, installed on quit or via “Restart”; Windows installer and Linux AppImage via electron-updater, macOS with
+  its own updater because of the ad-hoc signature; `.deb` and Windows zip only show a notice). Can be switched off in
+  the tray menu (“Automatically update”). Users of 1.0.0 install 1.1.0 once by hand.
 - Android app 1.1.0: **automatic updates** from the GitHub releases (check about every 12 h, prompt at launch with
   “Update now”/“Later”, checksum and signing key verified before installing, no identifiers sent); signed with the
   fixed upload key, so no address bar. Users of the 1.0.0 test build reinstall once.

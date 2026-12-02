@@ -14,9 +14,13 @@
   Tastenkürzel im Meeting, Kamera-/Mikrofon-Fehler in der Lobby, Konto → Entwickler, Admin-Bereich.
 - Apps als GitHub-Releases per Tag: `desktop-v<version>` → „Agora Desktop <version>“ (Windows, macOS, Linux +
   `SHA256SUMS`, Notizen `desktop/RELEASE-NOTES.md`), `android-v<version>` → „Agora Android <version>“
-  (`agora-<version>.apk` + `SHA256SUMS`; ohne Signatur-Secrets das Debug-APK als Test-Build). Ohne gekaufte
-  Zertifikate; die Mac-App ist jetzt ad-hoc signiert (`mac.identity: "-"`), sonst startet sie auf Apple-Chips nicht –
-  der Workflow prüft Signatur und Start auf dem Mac-Runner.
+  (`agora-<version>.apk` + `SHA256SUMS`; die CI legt einen Entwurf mit dem unsignierten APK an,
+  `mobil/scripts/release-signieren.sh` signiert auf dem Server mit dem Upload-Schlüssel und veröffentlicht).
+  Ohne gekaufte Zertifikate; die Mac-App ist jetzt ad-hoc signiert (`mac.identity: "-"`), sonst startet sie auf
+  Apple-Chips nicht – der Workflow prüft Signatur und Start auf dem Mac-Runner.
+- Android-App 1.1.0: **automatische Updates** aus den GitHub-Releases (Prüfung etwa alle 12 h, Hinweis beim Start mit
+  „Jetzt aktualisieren“/„Später“, Prüfsumme und Signaturschlüssel werden vor der Installation geprüft, ohne Kennungen);
+  fest mit dem Upload-Schlüssel signiert, daher ohne Adressleiste. Wer den Test-Build 1.0.0 hat, installiert einmal neu.
 
 # Changes
 
@@ -29,6 +33,10 @@
 - Links to the help site help-agora.slxt.dev (in the app's language): footer, meeting “More” menu and shortcuts,
   camera/microphone errors in the lobby, Account → Developer, admin area.
 - Apps as GitHub releases per tag: `desktop-v<version>` → “Agora Desktop <version>” (Windows, macOS, Linux +
-  `SHA256SUMS`), `android-v<version>` → “Agora Android <version>” (`agora-<version>.apk` + `SHA256SUMS`; the debug APK
-  as a test build while no signing secrets are set). No purchased certificates; the Mac app is now ad-hoc signed so it
-  starts on Apple silicon – the workflow checks signature and launch on the macOS runner.
+  `SHA256SUMS`), `android-v<version>` → “Agora Android <version>” (`agora-<version>.apk` + `SHA256SUMS`; CI creates a
+  draft with the unsigned APK, `mobil/scripts/release-signieren.sh` signs it on the server and publishes it). No
+  purchased certificates; the Mac app is now ad-hoc signed so it starts on Apple silicon – the workflow checks
+  signature and launch on the macOS runner.
+- Android app 1.1.0: **automatic updates** from the GitHub releases (check about every 12 h, prompt at launch with
+  “Update now”/“Later”, checksum and signing key verified before installing, no identifiers sent); signed with the
+  fixed upload key, so no address bar. Users of the 1.0.0 test build reinstall once.

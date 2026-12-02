@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- agora: Texte des Update-Hinweises (Deutsch = Vorgabe, Englisch in values-en/update_strings.xml) -->
+<resources>
+    <string name="update_titel">Agora %1$s ist da</string>
+    <string name="update_text">Eine neue Version der Agora-App ist bereit. Das Update dauert nur einen Moment – Anmeldung und Einstellungen bleiben erhalten.</string>
+    <string name="update_jetzt">Jetzt aktualisieren</string>
+    <string name="update_spaeter">Später</string>
+    <string name="update_seite">Was ist neu? Release-Seite öffnen</string>
+    <string name="update_fortschritt">Fortschritt des Updates</string>
+    <string name="update_laden">Wird geladen …</string>
+    <string name="update_laden_prozent">Wird geladen … %1$d %%</string>
+    <string name="update_installieren">Wird installiert … Agora schließt sich dabei kurz – danach einfach wieder öffnen.</string>
+    <string name="update_bestaetigen">Bitte im nächsten Fenster „Aktualisieren“ bzw. „Installieren“ antippen. Agora schließt sich dabei – danach einfach wieder öffnen.</string>
+    <string name="update_erlaubnis_titel">Einmal erlauben</string>
+    <string name="update_erlaubnis_text">Damit Agora sich selbst aktualisieren kann, braucht die App die Erlaubnis „Unbekannte Apps installieren“. Agora nutzt sie nur für eigene Updates. Nach dem Erlauben einfach zurückkehren – das Update geht dann weiter.</string>
+    <string name="update_erlaubnis_knopf">Erlaubnis öffnen</string>
+    <string name="update_erlaubnis_fehlt">Die Einstellung lässt sich auf diesem Gerät nicht öffnen. Das Update gibt es auch auf der Release-Seite.</string>
+    <string name="update_fehler_netz">Das Update ließ sich nicht laden. Bitte die Internetverbindung prüfen und erneut versuchen.</string>
+    <string name="update_fehler_pruefung">Die geladene Datei hat die Prüfung nicht bestanden (Prüfsumme, Paket oder Version). Bitte später erneut versuchen.</string>
+    <string name="update_fehler_installation">Installation fehlgeschlagen: %1$s</string>
+    <string name="update_abgebrochen">Installation abgebrochen.</string>
+    <string name="update_erneut">Erneut versuchen</string>
+    <string name="update_kein_browser">Kein Browser gefunden, um die Seite zu öffnen.</string>
+    <string name="update_schluessel_titel">Einmal neu installieren</string>
+    <string name="update_schluessel_text">Diese Agora-Installation ist mit einem anderen Schlüssel signiert (z. B. eine Testversion). Android lässt deshalb kein Update darüber zu. Bitte Agora einmal deinstallieren und Version %1$s von der Release-Seite installieren – danach kommen Updates direkt in der App. Anmeldung und Einstellungen liegen in Chrome und bleiben erhalten.</string>
+    <string name="update_schluessel_knopf">Release-Seite öffnen</string>
+</resources>

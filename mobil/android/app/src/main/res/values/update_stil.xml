@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- agora: Thema des Update-Hinweises – undurchsichtig und dunkel (die App selbst ist durchsichtig, bis die TWA läuft). -->
+<resources>
+    <style name="Agora.Update" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/backgroundColor</item>
+        <item name="android:colorBackground">@color/backgroundColor</item>
+        <item name="android:colorPrimary">@color/backgroundColor</item>
+        <item name="android:colorPrimaryDark">@color/backgroundColor</item>
+        <item name="android:statusBarColor">@color/backgroundColor</item>
+        <item name="android:navigationBarColor">@color/backgroundColor</item>
+        <item name="android:colorAccent">@color/update_akzent</item>
+        <item name="android:colorControlActivated">@color/update_akzent</item>
+        <item name="android:textColorPrimary">@color/update_text</item>
+        <item name="android:textColorSecondary">@color/update_text2</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

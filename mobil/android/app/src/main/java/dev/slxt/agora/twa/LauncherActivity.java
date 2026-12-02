@@ -23,7 +23,7 @@ import android.os.Bundle;
 
 
 public class LauncherActivity
-        extends com.google.androidbrowserhelper.trusted.LauncherActivity {
+        extends dev.slxt.agora.twa.update.UpdateStart {   // agora: Update-Hinweis vor dem Start (update/)
     
 
     

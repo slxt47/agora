@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- agora: Farben des Update-Hinweises (Hintergrund = backgroundColor aus build.gradle, #0B0E2A; Akzent wie die
+     Web-App im dunklen Modus, accent #a993ff, Text darauf #0b0b10). Kontraste ≥ 4.5:1 auf dem Hintergrund. -->
+<resources>
+    <color name="update_text">#F2F1FA</color>
+    <color name="update_text2">#C4C2DC</color>
+    <color name="update_akzent">#A993FF</color>
+    <color name="update_auf_akzent">#0B0B10</color>
+    <color name="update_linie">#4A4F7E</color>
+</resources>

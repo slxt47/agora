@@ -1,5 +1,7 @@
 // Einstellungen und reine Prüf-Funktionen der Desktop-App (ohne Electron, getestet mit node:test in test/konfig.test.js).
 // Quelle der Einstellungen (spätere gewinnt): Vorgaben → <userData>/einstellungen.json → Umgebung (AGORA_ADRESSE).
+// Geschrieben wird die Datei nur beim ersten Start und über den Tray-Haken „Automatisch aktualisieren“
+// (einstellungSetzen: nur bekannte Schlüssel, Rest der Datei bleibt, kaputte Datei wird nie überschrieben).
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -38,6 +40,7 @@ function konfigLaden(ordner, umgebung = {}) {
   const datei = path.join(ordner, 'einstellungen.json');
   let roh = {};
   try { roh = JSON.parse(fs.readFileSync(datei, 'utf8')) || {}; } catch { /* fehlt oder kaputt → Vorgaben */ }
+  if (typeof roh !== 'object' || Array.isArray(roh)) roh = {};
   const kandidat = umgebung.AGORA_ADRESSE || roh.adresse || VORGABE_ADRESSE;
   let herkunft = adressePruefen(kandidat);
   let adresse = herkunft ? new URL(kandidat).href : null;
@@ -57,7 +60,31 @@ function konfigLaden(ordner, umgebung = {}) {
     else if (kuerzelPruefen(w)) kuerzelEnde = w;
     else console.warn(`Agora: Tastenkürzel ${JSON.stringify(w)} für fernsteuerungEnde ungültig – nehme ${kuerzelEnde}`);
   }
-  return { datei, adresse, herkunft, kuerzel, kuerzelEnde };
+  // Automatische Updates (Vorgabe an); nur true/false, alles andere → Vorgabe
+  let automatischAktualisieren = true;
+  if ('automatischAktualisieren' in roh) {
+    if (typeof roh.automatischAktualisieren === 'boolean') automatischAktualisieren = roh.automatischAktualisieren;
+    else console.warn(`Agora: automatischAktualisieren ${JSON.stringify(roh.automatischAktualisieren)} ungültig – nehme true`);
+  }
+  return { datei, adresse, herkunft, kuerzel, kuerzelEnde, automatischAktualisieren };
+}
+
+// Schlüssel, die die App selbst in einstellungen.json schreibt, mit ihrer Prüfung
+const SCHREIBBAR = Object.freeze({ automatischAktualisieren: (w) => typeof w === 'boolean' });
+
+/** Einen Schlüssel in einstellungen.json setzen, alles andere bleibt. Ist die Datei kaputt (kein JSON-Objekt),
+ *  wird nichts überschrieben, sondern ein Fehler geworfen – die Person soll sie von Hand reparieren. */
+function einstellungSetzen(datei, schluessel, wert) {
+  if (!Object.hasOwn(SCHREIBBAR, schluessel) || !SCHREIBBAR[schluessel](wert)) throw new Error(`Einstellung ${schluessel} = ${JSON.stringify(wert)} ist nicht erlaubt`);
+  let roh = {};
+  try { roh = JSON.parse(fs.readFileSync(datei, 'utf8')); } catch (e) {
+    if (e.code !== 'ENOENT') throw new Error(`${path.basename(datei)} ist nicht lesbar – bitte von Hand korrigieren`);
+  }
+  if (!roh || typeof roh !== 'object' || Array.isArray(roh)) throw new Error(`${path.basename(datei)} enthält kein JSON-Objekt – bitte von Hand korrigieren`);
+  roh[schluessel] = wert;
+  const tmp = `${datei}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(roh, null, 2) + '\n');
+  fs.renameSync(tmp, datei);
 }
 
 /** agora://r/<code>[#k=<schlüssel>] (auch agora://<code>) → { code, schluessel } oder null.
@@ -80,4 +107,4 @@ function erlaubteNavigation(url, herkunft) {
   try { return new URL(url).origin === herkunft; } catch { return false; }
 }
 
-module.exports = { VORGABE_ADRESSE, VORGABE_KUERZEL, VORGABE_KUERZEL_ENDE, AKTIONEN, adressePruefen, kuerzelPruefen, konfigLaden, codeAusDeepLink, raumAdresse, erlaubteNavigation };
+module.exports = { VORGABE_ADRESSE, VORGABE_KUERZEL, VORGABE_KUERZEL_ENDE, AKTIONEN, adressePruefen, kuerzelPruefen, konfigLaden, einstellungSetzen, codeAusDeepLink, raumAdresse, erlaubteNavigation };

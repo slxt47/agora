@@ -53,6 +53,36 @@ test('Einstellungen: Vorgaben, Datei, Umgebung; ungültiges fällt auf Vorgabe z
   } finally { fs.rmSync(ordner, { recursive: true, force: true }); }
 });
 
+test('Einstellung „Automatisch aktualisieren“: Vorgabe an, nur true/false, Schreiben lässt den Rest stehen', () => {
+  const ordner = fs.mkdtempSync(path.join(os.tmpdir(), 'agora-desktop-'));
+  const datei = path.join(ordner, 'einstellungen.json');
+  try {
+    assert.equal(k.konfigLaden(ordner, {}).automatischAktualisieren, true);
+    for (const [wert, erwartet] of [[false, false], [true, true], ['nein', true], [0, true], [null, true]]) {
+      fs.writeFileSync(datei, JSON.stringify({ automatischAktualisieren: wert }));
+      assert.equal(k.konfigLaden(ordner, {}).automatischAktualisieren, erwartet, String(wert));
+    }
+    for (const kein of ['42', '[]', '"text"', 'null']) {                  // kein Objekt → Vorgaben, kein Absturz
+      fs.writeFileSync(datei, kein);
+      assert.equal(k.konfigLaden(ordner, {}).automatischAktualisieren, true, kein);
+    }
+    fs.writeFileSync(datei, JSON.stringify({ adresse: 'https://meet.example.org', eigenes: { a: 1 } }));
+    k.einstellungSetzen(datei, 'automatischAktualisieren', false);
+    assert.deepEqual(JSON.parse(fs.readFileSync(datei, 'utf8')), { adresse: 'https://meet.example.org', eigenes: { a: 1 }, automatischAktualisieren: false });
+    assert.equal(k.konfigLaden(ordner, {}).automatischAktualisieren, false);
+    assert.throws(() => k.einstellungSetzen(datei, 'automatischAktualisieren', 'ja'));
+    assert.throws(() => k.einstellungSetzen(datei, 'adresse', 'https://evil.example'));      // nur bekannte Schlüssel
+    assert.throws(() => k.einstellungSetzen(datei, '__proto__', true));
+    fs.writeFileSync(datei, '{kaputt');
+    assert.throws(() => k.einstellungSetzen(datei, 'automatischAktualisieren', true), /von Hand/);
+    assert.equal(fs.readFileSync(datei, 'utf8'), '{kaputt');                                  // nicht überschrieben
+    fs.rmSync(datei);
+    k.einstellungSetzen(datei, 'automatischAktualisieren', true);                              // fehlt → neu
+    assert.deepEqual(JSON.parse(fs.readFileSync(datei, 'utf8')), { automatischAktualisieren: true });
+    assert.deepEqual(fs.readdirSync(ordner), ['einstellungen.json']);                          // keine Reste (.tmp)
+  } finally { fs.rmSync(ordner, { recursive: true, force: true }); }
+});
+
 test('Deep Links: agora://r/<code>, Schlüssel nur im Fragment', () => {
   const s = 'A'.repeat(43);
   assert.deepEqual(k.codeAusDeepLink('agora://r/abc-defg-hij'), { code: 'abc-defg-hij', schluessel: '' });

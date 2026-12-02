@@ -1,8 +1,14 @@
 # Desktop-App (Electron, desktop/): Pakete für Windows, macOS und Linux, bei Tags desktop-v* bzw. von Hand.
 # Ohne gekaufte Zertifikate: Windows unsigniert, macOS nur ad-hoc signiert (mac.identity "-", nicht notarisiert –
 # ohne Signatur startet die arm64-App auf Apple-Chips gar nicht). Immer: Artefakte des Laufs (30 Tage).
-# Bei Tags desktop-v* zusätzlich ein GitHub-Release „Agora Desktop <version>“ mit allen Paketen + SHA256SUMS und den
-# Notizen aus desktop/RELEASE-NOTES.md (Job „release“). Kein Auto-Update. Signieren: siehe docs/DESKTOP.md.
+# Automatische Updates: electron-builder schreibt dazu latest.yml / latest-mac.yml / latest-linux*.yml (+ .blockmap);
+# je System prüft „Update-Metadaten“ sie, und ein Update-E2E-Test baut eine alte Version 0.0.1, startet sie gegen einen
+# lokalen Feed mit den frischen Paketen und erwartet, dass sie sich selbst aktualisiert (macOS: eigener Updater mit
+# Bundle-Austausch; Windows: NSIS über electron-updater; Linux: AppImage). Schlägt etwas fehl, gibt es kein Release.
+# Bei Tags desktop-v* zusätzlich ein GitHub-Release „Agora Desktop <version>“ (als „Latest“ markiert) mit allen Paketen,
+# den Update-Metadaten, SHA256SUMS (Prüfsummen der Pakete) und den Notizen aus desktop/RELEASE-NOTES.md (Job
+# „release“). Die App sucht sich selbst das höchste desktop-v*-Release – andere Tags im Repo (android-v*, v*) stören
+# nicht. Signieren: siehe docs/DESKTOP.md.
 name: Desktop
 on:
   workflow_dispatch:        # manuell (Build-Probe, ohne Tag/Release)
@@ -78,6 +84,25 @@ jobs:
             echo "### macOS"
             echo "Ad-hoc signiert (Hardened Runtime), Start-Probe \`${app#dist/}\` ok."
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Update-Metadaten prüfen
+        shell: bash
+        run: |
+          set -euo pipefail
+          ver="$(node -p "require('./package.json').version")"
+          case "${{ matrix.ziel }}" in
+            win) erwartet="latest.yml" ;;
+            mac) erwartet="latest-mac.yml" ;;
+            linux) erwartet="latest-linux.yml latest-linux-arm64.yml" ;;
+          esac
+          for yml in $erwartet; do
+            [ -f "dist/$yml" ] || { ls -la dist; echo "::error::dist/$yml fehlt (publish-Konfiguration in package.json?)"; exit 1; }
+            echo "== $yml"; cat "dist/$yml"
+            grep -qx "version: $ver" "dist/$yml" || { echo "::error::$yml nennt nicht Version $ver"; exit 1; }
+            for url in $(sed -n 's/^ *- url: //p' "dist/$yml"); do
+              [ -f "dist/$url" ] || { echo "::error::$yml nennt $url – fehlt in dist/"; exit 1; }
+            done
+          done
+          ls -la dist/*.blockmap 2>/dev/null || echo "(keine .blockmap – AppImage trägt sie eingebettet)"
       - uses: actions/upload-artifact@v4
         with:
           name: agora-desktop-${{ matrix.ziel }}
@@ -87,11 +112,44 @@ jobs:
             desktop/dist/*.exe
             desktop/dist/*.dmg
             desktop/dist/*.zip
+            desktop/dist/*.blockmap
+            desktop/dist/latest*.yml
           if-no-files-found: error
           retention-days: 30
+      # Update-E2E (test/e2e/aktualisierung-e2e.js): alte Version 0.0.1 für die Runner-Architektur bauen und gegen einen
+      # lokalen Feed mit dist/ aktualisieren lassen. Nach dem Hochladen, damit die Pakete auch bei einem Fehler da sind.
+      - name: Update-E2E – alte Version 0.0.1 bauen
+        shell: bash
+        run: |
+          set -euo pipefail
+          alt="$RUNNER_TEMP/alt"
+          case "${{ matrix.ziel }}" in
+            mac)   ziel="--mac dir --$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)" ;;
+            win)   ziel="--win nsis --x64" ;;
+            linux) ziel="--linux AppImage --x64" ;;
+          esac
+          npx electron-builder $ziel --publish never -c.extraMetadata.version=0.0.1 -c.directories.output="$alt"
+          ls -la "$alt" || true
+      - name: Update-E2E
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.ziel }}" = mac ]; then
+            # Die Start-Probe hat mit dem 1.1.0-Bundle Profil und Schlüsselbund-Eintrag „Agora Safe Storage“ angelegt –
+            # dessen Zugriffsliste nennt nur dieses Bundle (ad-hoc: cdhash). Die alte 0.0.1 bekäme sonst einen
+            # Schlüsselbund-Dialog, den auf dem Runner niemand beantwortet. Wegwerf-Runner: beides entfernen.
+            rm -rf "$HOME/Library/Application Support/Agora"
+            for i in 1 2 3; do security delete-generic-password -s "Agora Safe Storage" >/dev/null 2>&1 || break; echo "Schlüsselbund-Eintrag entfernt"; done
+          fi
+          if [ "${{ matrix.ziel }}" = linux ]; then
+            xvfb-run -a -s "-screen 0 1280x900x24" node test/e2e/aktualisierung-e2e.js --alt-ordner "$RUNNER_TEMP/alt"
+          else
+            node test/e2e/aktualisierung-e2e.js --alt-ordner "$RUNNER_TEMP/alt"
+          fi
 
-  # GitHub-Release nur bei Tags desktop-v* und nur, wenn alle drei Systeme gebaut wurden (needs: bauen).
-  # Läuft der Job erneut (z. B. nach „Re-run failed jobs“), ersetzt er Dateien und Notizen des bestehenden Releases.
+  # GitHub-Release nur bei Tags desktop-v* und nur, wenn alle drei Systeme gebaut und ihre Update-E2E-Tests grün sind
+  # (needs: bauen). Läuft der Job erneut (z. B. nach „Re-run failed jobs“), ersetzt er Dateien und Notizen des
+  # bestehenden Releases. Neue Releases werden als „Latest“ markiert (--latest).
   release:
     needs: bauen
     if: startsWith(github.ref, 'refs/tags/desktop-v')
@@ -124,6 +182,20 @@ jobs:
                        "Agora-$ver-linux-x86_64.AppImage" "Agora-$ver-linux-arm64.AppImage"; do
             [ -f "$datei" ] || echo "::warning::$datei fehlt – Download-Tabelle in desktop/RELEASE-NOTES.md prüfen"
           done
+          # Update-Metadaten: ohne sie (oder mit falschen Namen) findet die App das Update nicht → Fehler, kein Release
+          for yml in latest.yml latest-mac.yml latest-linux.yml latest-linux-arm64.yml; do
+            [ -f "$yml" ] || { echo "::error::$yml fehlt in den Artefakten"; ls -la; exit 1; }
+            grep -qx "version: $ver" "$yml" || { echo "::error::$yml nennt nicht Version $ver"; exit 1; }
+            for url in $(sed -n 's/^ *- url: //p' "$yml"); do
+              [ -f "$url" ] || { echo "::error::$yml nennt $url – fehlt in den Artefakten"; exit 1; }
+            done
+          done
+          grep -q -- "-win-x64.exe" latest.yml && grep -q -- "-win-arm64.exe" latest.yml \
+            || { echo "::error::latest.yml nennt die Installer je Architektur nicht"; exit 1; }
+          grep -q -- "-mac-arm64.zip" latest-mac.yml && grep -q -- "-mac-x64.zip" latest-mac.yml \
+            || { echo "::error::latest-mac.yml nennt nicht beide zip"; exit 1; }
+          # SHA256SUMS: Prüfsummen der Pakete zum Herunterladen (latest*.yml und .blockmap sind Daten für den Updater;
+          # die yml-Dateien tragen selbst die sha512 der Pakete)
           dateien=( *.exe *.dmg *.zip *.AppImage *.deb )
           sha256sum -- "${dateien[@]}" > SHA256SUMS
           cat SHA256SUMS
@@ -144,13 +216,14 @@ jobs:
           tag="$GITHUB_REF_NAME"
           titel="Agora Desktop ${tag#desktop-v}"
           cd release
-          dateien=( *.exe *.dmg *.zip *.AppImage *.deb SHA256SUMS )
+          shopt -s nullglob
+          dateien=( *.exe *.dmg *.zip *.AppImage *.deb *.blockmap latest*.yml SHA256SUMS )
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "::notice::Release $tag gibt es schon – Dateien und Notizen werden ersetzt"
             gh release upload "$tag" "${dateien[@]}" --clobber --repo "$GITHUB_REPOSITORY"
             gh release edit "$tag" --title "$titel" --notes-file "$RUNNER_TEMP/notizen.md" --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$tag" "${dateien[@]}" --title "$titel" --notes-file "$RUNNER_TEMP/notizen.md" \
-              --verify-tag --repo "$GITHUB_REPOSITORY"
+              --verify-tag --latest --repo "$GITHUB_REPOSITORY"
           fi
           echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"

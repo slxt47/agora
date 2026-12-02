@@ -50,15 +50,15 @@ GitHub-Releases. Code: `mobil/android/app/src/main/java/dev/slxt/agora/twa/updat
   Bildschirm in den App-Farben: „Agora X.Y.Z ist da“, kurzer Text, **Jetzt aktualisieren**, **Später** (blendet diese
   Version 24 h aus; Zurück wirkt wie Später) und der Link zur Release-Seite (Notizen). Links (Einladungen) und die
   Verknüpfungen „Neues Meeting“/„Beitreten“ halten nie an – wer in ein Meeting will, kommt sofort hinein (das Update
-  startet die App neu, der Link wäre weg). Technisch: `LauncherActivity.shouldLaunchImmediately()` von
+  beendet die App, der Link wäre weg). Technisch: `LauncherActivity.shouldLaunchImmediately()` von
   androidbrowserhelper 2.7.4 gibt `false` zurück, der Hinweis kommt als eigene Activity, danach `launchTwa()`.
 - **Jetzt aktualisieren:** laden (Fortschritt in %) in den App-Cache → **prüfen**: SHA-256 laut `SHA256SUMS`, Paketname,
   versionCode = Release und größer als installiert, **Signaturzertifikat = das der installierten App** (API 28+
   `signingInfo`, inkl. Schlüsselwechsel per v3-Verlauf; älter `signatures`). Dann einmalig die Erlaubnis „Unbekannte Apps
   installieren“ für Agora (Android 8+, der Bildschirm erklärt es und öffnet die Einstellung; zurück geht es von selbst
   weiter) und die Installation über eine `PackageInstaller`-Sitzung. Android fragt nach („Aktualisieren“); ab Android 12
-  entfällt die Rückfrage, sobald Agora selbst die App zuletzt installiert hat. Danach startet Agora neu. Abbruch oder
-  Fehler zeigt der Bildschirm mit „Erneut versuchen“.
+  entfällt die Rückfrage, sobald Agora selbst die App zuletzt installiert hat. Android beendet die App dabei; danach
+  öffnet man sie wieder (der Bildschirm sagt es vorher). Abbruch oder Fehler zeigt er mit „Erneut versuchen“.
 - **Anderer Schlüssel:** Ist die installierte App anders signiert (der **Test-Build 1.0.0** mit Debug-Schlüssel, eigene
   Debug-Builds), lässt Android kein Update darüber zu. Dann erklärt der Bildschirm „Einmal neu installieren“ (Agora
   deinstallieren, X.Y.Z von der Release-Seite installieren; Anmeldung und Einstellungen liegen in Chrome) und öffnet die

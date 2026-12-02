@@ -146,7 +146,7 @@ public final class UpdateLogik {
     /**
      * Hinweis nur bei einem normalen Start über das App-Symbol (ACTION_MAIN ohne Adresse). Links (ACTION_VIEW, z. B.
      * Einladungen) und die Verknüpfungen „Neues Meeting“/„Beitreten“ (MAIN mit Adresse) nie aufhalten – wer gerade in
-     * ein Meeting will, kommt sofort hinein; das Update startet die App neu und die Adresse wäre weg.
+     * ein Meeting will, kommt sofort hinein; das Update beendet die App und die Adresse wäre weg.
      */
     public static boolean hinweisBeiStart(String aktion, boolean mitAdresse) {
         return !mitAdresse && (aktion == null || "android.intent.action.MAIN".equals(aktion));

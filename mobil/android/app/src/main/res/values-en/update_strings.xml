@@ -9,8 +9,8 @@
     <string name="update_fortschritt">Update progress</string>
     <string name="update_laden">Downloading …</string>
     <string name="update_laden_prozent">Downloading … %1$d %%</string>
-    <string name="update_installieren">Installing …</string>
-    <string name="update_bestaetigen">Please tap “Update” or “Install” in the next window. Agora restarts afterwards.</string>
+    <string name="update_installieren">Installing … Agora closes briefly – just open it again afterwards.</string>
+    <string name="update_bestaetigen">Please tap “Update” or “Install” in the next window. Agora closes during the update – just open it again afterwards.</string>
     <string name="update_erlaubnis_titel">Allow once</string>
     <string name="update_erlaubnis_text">To update itself, Agora needs the permission “Install unknown apps”. Agora only uses it for its own updates. After allowing it, just come back – the update continues.</string>
     <string name="update_erlaubnis_knopf">Open permission</string>

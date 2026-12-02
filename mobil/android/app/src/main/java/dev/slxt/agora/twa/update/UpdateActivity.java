@@ -29,7 +29,7 @@ import dev.slxt.agora.twa.R;
 /**
  * agora: Update-Hinweis vor dem Start der TWA – „Agora X.Y.Z ist da“, „Jetzt aktualisieren“ / „Später“ (24 h), Link
  * zur Release-Seite. Jetzt: laden (Fortschritt) → prüfen → ggf. Erlaubnis „Unbekannte Apps installieren“ → Android
- * installiert (meist mit Rückfrage), die App startet danach neu. Ist die installierte App mit einem anderen Schlüssel
+ * installiert (meist mit Rückfrage) und beendet die App dabei. Ist die installierte App mit einem anderen Schlüssel
  * signiert (z. B. Test-Build 1.0.0), erklärt der Bildschirm die einmalige Neuinstallation. Ergebnis an
  * {@link UpdateStart}: egal welches – danach startet die TWA.
  */
@@ -324,7 +324,8 @@ public class UpdateActivity extends Activity {
                     zeige(Zustand.FEHLER, getString(R.string.update_fehler_installation, "?"));
                     return;
                 }
-                zeige(Zustand.INSTALLIEREN, getString(R.string.update_bestaetigen));
+                // Knopf „Erneut versuchen“ bleibt nutzbar, falls das Fenster ohne Antwort verschwindet
+                zeige(Zustand.FEHLER, getString(R.string.update_bestaetigen));
                 try {
                     startActivity(bestaetigen);
                 } catch (ActivityNotFoundException | SecurityException e) {

@@ -9,8 +9,8 @@
     <string name="update_fortschritt">Fortschritt des Updates</string>
     <string name="update_laden">Wird geladen …</string>
     <string name="update_laden_prozent">Wird geladen … %1$d %%</string>
-    <string name="update_installieren">Wird installiert …</string>
-    <string name="update_bestaetigen">Bitte im nächsten Fenster „Aktualisieren“ bzw. „Installieren“ antippen. Agora startet danach neu.</string>
+    <string name="update_installieren">Wird installiert … Agora schließt sich dabei kurz – danach einfach wieder öffnen.</string>
+    <string name="update_bestaetigen">Bitte im nächsten Fenster „Aktualisieren“ bzw. „Installieren“ antippen. Agora schließt sich dabei – danach einfach wieder öffnen.</string>
     <string name="update_erlaubnis_titel">Einmal erlauben</string>
     <string name="update_erlaubnis_text">Damit Agora sich selbst aktualisieren kann, braucht die App die Erlaubnis „Unbekannte Apps installieren“. Agora nutzt sie nur für eigene Updates. Nach dem Erlauben einfach zurückkehren – das Update geht dann weiter.</string>
     <string name="update_erlaubnis_knopf">Erlaubnis öffnen</string>

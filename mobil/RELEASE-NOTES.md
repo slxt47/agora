@@ -28,7 +28,7 @@ Einstellungen liegen in Chrome und bleiben erhalten. Ab jetzt kommen Updates dir
 
 - Gibt es eine neue Version, erscheint beim Start „Agora X.Y.Z ist da“. Beim ersten Update fragt Android einmal nach
   der Erlaubnis **„Unbekannte Apps installieren“** für Agora (nur für eigene Updates), danach bestätigt man mit
-  **Aktualisieren**; Agora startet neu.
+  **Aktualisieren**; Agora schließt sich dabei kurz – danach einfach wieder öffnen.
 - Vor der Installation prüft die App jede neue APK: Prüfsumme laut `SHA256SUMS` und derselbe Signaturschlüssel wie die
   installierte App.
 - Die App fragt dafür nur die öffentliche Release-Liste bei GitHub ab – ohne Konto, Geräte-ID oder andere Kennungen.
@@ -71,7 +71,7 @@ From now on, updates arrive right in the app.
 
 - When a new version is available, “Agora X.Y.Z is here” appears at launch. For the first update Android asks once for
   the permission **“Install unknown apps”** for Agora (used only for its own updates); then confirm with **Update**;
-  Agora restarts.
+  Agora closes briefly – just open it again afterwards.
 - Before installing, the app checks every new APK: checksum from `SHA256SUMS` and the same signing key as the installed
   app.
 - For this the app only fetches the public release list from GitHub – no account, device ID or other identifiers.

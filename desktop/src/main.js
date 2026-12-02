@@ -2,8 +2,10 @@
 // Sicherheit: contextIsolation + Sandbox, kein nodeIntegration, Navigation nur innerhalb der Agora-Herkunft (alles andere
 // → Standardbrowser, nur https), Rechte nur Kamera/Mikrofon/Bildschirm (+ Vollbild, Zwischenablage schreiben) und nur
 // für die Agora-Herkunft. Systemweite Tastenkürzel (Mikro, Kamera, Hand) gehen über die Preload-Brücke an die Seite.
-// Bildschirmfreigabe mit eigener Auswahl (desktopCapturer). Deep Links agora://r/<code>. Kein Auto-Update.
+// Bildschirmfreigabe mit eigener Auswahl (desktopCapturer). Deep Links agora://r/<code>.
 // Fernsteuerung (steuerung.js): nur mit eigenem Dialog, nur ganze Bildschirme, roter Rahmen, Ende per Kürzel/Tray.
+// Automatische Updates (aktualisierer.js): Windows-Installer und AppImage über electron-updater, macOS mit eigenem
+// Updater (ad-hoc-Signatur), sonst nur Hinweis; Feed = neuestes desktop-v*-Release auf GitHub, abschaltbar im Tray.
 'use strict';
 const path = require('node:path');
 const fs = require('node:fs');
@@ -12,10 +14,12 @@ const {
 } = require('electron');
 const { konfigLaden, codeAusDeepLink, raumAdresse, erlaubteNavigation, AKTIONEN } = require('./konfig');
 const steuerung = require('./steuerung');
+const aktualisierer = require('./aktualisierer');
 
 const TEST = process.env.AGORA_DESKTOP_TEST === '1';
 const ICON = path.join(__dirname, 'icon.png');
 let fenster = null, tray = null, konfig = null, wartenderLink = null, wahlFenster = null, letzteQuelle = null, fst = null;
+let upd = null, fernsteuerungAn = false;
 const externGeoeffnet = [];          // nur für den Selbsttest: was an den Standardbrowser ging
 
 if (TEST) {
@@ -24,6 +28,9 @@ if (TEST) {
   app.commandLine.appendSwitch('use-fake-device-for-media-stream');
   if (process.env.AGORA_DESKTOP_PROFIL) app.setPath('userData', process.env.AGORA_DESKTOP_PROFIL);
 }
+
+// Windows: Benachrichtigungen (Update bereit) brauchen dieselbe AppUserModelID wie die Verknüpfung des Installers
+if (process.platform === 'win32') app.setAppUserModelId('dev.slxt.agora');
 
 // Nur eine Instanz: ein zweiter Start (z. B. über einen Deep Link) übergibt seine Argumente an die laufende
 if (!app.requestSingleInstanceLock()) { app.quit(); return; }
@@ -164,10 +171,13 @@ function trayErstellen() {
   trayMenue(false);
 }
 
-function trayMenue(fernsteuerungAktiv) {
+function trayMenue(fernsteuerungAktiv = fernsteuerungAn) {
+  fernsteuerungAn = fernsteuerungAktiv;
   if (!tray) return;
-  tray.setToolTip(fernsteuerungAktiv ? 'Agora – Fernsteuerung aktiv' : 'Agora');
+  const zusatz = upd ? upd.tooltip() : '';
+  tray.setToolTip(fernsteuerungAktiv ? 'Agora – Fernsteuerung aktiv' : zusatz ? `Agora – ${zusatz}` : 'Agora');
   const k = konfig.kuerzel;
+  const updates = upd ? upd.menueEintraege() : [];
   tray.setContextMenu(Menu.buildFromTemplate([
     ...(fernsteuerungAktiv ? [{ label: 'Fernsteuerung beenden', accelerator: konfig.kuerzelEnde || undefined, click: () => fst?.beenden('tray') }, { type: 'separator' }] : []),
     { label: 'Agora öffnen', click: zeigen },
@@ -176,6 +186,7 @@ function trayMenue(fernsteuerungAktiv) {
     { label: 'Kamera an/aus', accelerator: k.kamera || undefined, click: () => kuerzelSenden('kamera') },
     { label: 'Hand heben/senken', accelerator: k.hand || undefined, click: () => kuerzelSenden('hand') },
     { type: 'separator' },
+    ...(updates.length ? [...updates, { type: 'separator' }] : []),
     { label: 'Einstellungen (Datei) öffnen', click: () => shell.openPath(konfig.datei) },
     { label: 'Beenden', click: () => { app.istAmBeenden = true; app.quit(); } },
   ]));
@@ -184,7 +195,11 @@ function trayMenue(fernsteuerungAktiv) {
 app.whenReady().then(() => {
   konfig = konfigLaden(app.getPath('userData'), process.env);
   if (!fs.existsSync(konfig.datei) && !TEST) {
-    try { fs.writeFileSync(konfig.datei, JSON.stringify({ adresse: konfig.adresse, kuerzel: konfig.kuerzel }, null, 2) + '\n'); } catch { /* egal */ }
+    try {
+      fs.writeFileSync(konfig.datei, JSON.stringify({
+        adresse: konfig.adresse, kuerzel: konfig.kuerzel, automatischAktualisieren: konfig.automatischAktualisieren,
+      }, null, 2) + '\n');
+    } catch { /* egal */ }
   }
   Menu.setApplicationMenu(null);
   rechteEinrichten(session.defaultSession);
@@ -195,6 +210,8 @@ app.whenReady().then(() => {
   deepLinkOeffnen(process.argv.find((a) => a.startsWith('agora://')));
   fensterErstellen();
   trayErstellen();
+  upd = aktualisierer.einrichten({ konfig, hauptfenster: () => fenster, beiAenderung: () => trayMenue(), TEST });
+  trayMenue();
   const registriert = kuerzelRegistrieren();
   if (TEST) {
     // Test-Haken (nur mit AGORA_DESKTOP_TEST=1): der Selbsttest löst Kürzel aus, wie das System es täte

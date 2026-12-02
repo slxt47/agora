@@ -112,6 +112,23 @@ function prozesseAus(bundle) {
 }
 const reste = (ordner) => fs.readdirSync(ordner).filter((n) => n.startsWith('.Agora-Aktualisierung-'));
 
+/** Endet eine App nicht: Prozesse und Stapel des Hauptprozesses zeigen (sample), dann alles aus dem Bundle beenden. */
+function macHaengerZeigen(bundle, pid) {
+  try {
+    const ps = execFileSync('/bin/ps', ['-axo', 'pid=,ppid=,stat=,etime=,command='], { encoding: 'utf8' });
+    console.log(`--- Prozesse (Agora, Schlüsselbund-Dialoge)\n${ps.split('\n').filter((z) => /Agora|SecurityAgent|UserNotificationCenter|coreauthd/.test(z)).join('\n')}`);
+    const datei = path.join(T, `sample-${pid}.txt`);
+    spawnSync('/usr/bin/sample', [String(pid), '2', '-file', datei], { encoding: 'utf8', timeout: 60000 });
+    if (fs.existsSync(datei)) {
+      const zeilen = fs.readFileSync(datei, 'utf8').split('\n');
+      const treffer = zeilen.filter((z) => /Keychain|SecKeychain|OSCrypt|Cookie|SecurityAgent|Shutdown|Terminate|terminate|WaitableEvent|ConditionVariable/.test(z));
+      console.log(`--- sample ${pid}: ${treffer.length} auffällige Zeilen\n${treffer.slice(0, 80).map((z) => z.slice(0, 220)).join('\n')}`);
+      console.log(`--- sample ${pid} (Anfang)\n${zeilen.slice(0, 60).map((z) => z.slice(0, 220)).join('\n')}`);
+    }
+  } catch (e) { console.log(`Diagnose: ${e.message}`); }
+  spawnSync('/usr/bin/pkill', ['-9', '-f', path.join(bundle, 'Contents')]);
+}
+
 async function mac() {
   const ALT_VERSION = plistWert(ALT, 'CFBundleShortVersionString');
   const arch = process.arch;
@@ -130,8 +147,14 @@ async function mac() {
     if (vorher) vorher(programme);
     const p = path.join(T, `protokoll-${name}.jsonl`);
     const app = starten(path.join(bundle, 'Contents', 'MacOS', 'Agora'), [], umgebung(feed, p, modus), path.join(T, `app-${name}.log`));
-    const code = await mitZeitlimit(app.ende, 300, `alte App (${name}) endet`);
-    return { programme, bundle, feed, p, code };
+    try {
+      const code = await mitZeitlimit(app.ende, 150, `alte App (${name}) endet`);
+      return { programme, bundle, feed, p, code };
+    } catch (e) {
+      macHaengerZeigen(bundle, app.kind.pid);
+      await feed.schliessen();
+      throw e;
+    }
   }
 
   await szenario('macOS: manipulierte Prüfsumme wird abgelehnt', async () => {

@@ -134,6 +134,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [ "${{ matrix.ziel }}" = mac ]; then
+            # Die Start-Probe hat mit dem 1.1.0-Bundle Profil und Schlüsselbund-Eintrag „Agora Safe Storage“ angelegt –
+            # dessen Zugriffsliste nennt nur dieses Bundle (ad-hoc: cdhash). Die alte 0.0.1 bekäme sonst einen
+            # Schlüsselbund-Dialog, den auf dem Runner niemand beantwortet. Wegwerf-Runner: beides entfernen.
+            rm -rf "$HOME/Library/Application Support/Agora"
+            for i in 1 2 3; do security delete-generic-password -s "Agora Safe Storage" >/dev/null 2>&1 || break; echo "Schlüsselbund-Eintrag entfernt"; done
+          fi
           if [ "${{ matrix.ziel }}" = linux ]; then
             xvfb-run -a -s "-screen 0 1280x900x24" node test/e2e/aktualisierung-e2e.js --alt-ordner "$RUNNER_TEMP/alt"
           else

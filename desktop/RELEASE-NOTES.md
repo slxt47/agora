@@ -6,6 +6,21 @@ Browser nicht geht: systemweite Tastenkürzel für Mikrofon, Kamera und Hand, ei
 eigene Bildschirmauswahl und die Fernsteuerung beim Bildschirmteilen. Meetings, Ende-zu-Ende-Verschlüsselung,
 Whiteboard und Aufnahme sind dieselbe Web-App; Neuerungen der Seite kommen ohne neues Paket an.
 
+### Neu: automatische Updates
+
+Ab 1.1.0 aktualisiert sich die App selbst: Sie sucht 30 Sekunden nach dem Start und dann alle 6 Stunden nach einer
+neuen Version, lädt sie im Hintergrund und installiert sie beim Beenden (oder sofort über „Jetzt neu starten“ in der
+Benachrichtigung bzw. im Tray-Menü – während eines Meetings fragt sie vorher). Im Tray-Menü: „Nach Updates suchen…“
+und „Automatisch aktualisieren“ (abschaltbar). Gefragt wird nur GitHub (dieses Release), ohne Kennung.
+
+- **Wer 1.0.0 hat, muss 1.1.0 einmal von Hand installieren** – 1.0.0 hat noch keinen Updater. Ab dann geht es von selbst.
+- **Windows:** gilt für den Installer (`.exe`); die zip-Fassung meldet nur, dass es eine neue Version gibt.
+- **macOS:** Agora aktualisiert sich nur selbst, wenn es im Ordner **Programme** liegt (nicht direkt aus dem DMG
+  gestartet) und dort ersetzt werden darf – sonst kommt ein Hinweis mit Link hierher. Nach einem Update fragt macOS
+  ggf. erneut nach Kamera, Mikrofon und Bedienungshilfen (die ad-hoc-Signatur ändert sich mit jeder Version).
+- **Linux:** das AppImage aktualisiert sich selbst (Tipp: in `Agora.AppImage` umbenennen, dann bleibt der Name gleich);
+  das deb-Paket meldet nur, dass es eine neue Version gibt.
+
 ### Download
 
 | System | Datei |
@@ -38,11 +53,10 @@ Apple-Developer-Konto). Deshalb warnt das System beim ersten Start:
 - **Linux:** AppImage ausführbar machen (`chmod +x Agora-*.AppImage`) oder das deb installieren
   (`sudo apt install ./Agora-*.deb`).
 
-Kein Auto-Update: neue Versionen erscheinen hier.
-
 ### Prüfsummen
 
-`SHA256SUMS` (auch unten) enthält den SHA-256 jeder Datei. Prüfen:
+`SHA256SUMS` (auch unten) enthält den SHA-256 jedes Pakets (`latest*.yml` und `*.blockmap` sind Daten für den
+Updater und tragen selbst die SHA-512 der Pakete). Prüfen:
 Linux `sha256sum -c --ignore-missing SHA256SUMS` · macOS `shasum -a 256 Agora-{{VERSION}}-mac-arm64.dmg` ·
 Windows (PowerShell) `Get-FileHash .\Agora-{{VERSION}}-win.exe` – und mit der Zeile in `SHA256SUMS` vergleichen.
 
@@ -54,6 +68,22 @@ The app opens agora.slxt.dev – or your own Agora server – in its own window 
 system-wide shortcuts for microphone, camera and raised hand, a tray icon, `agora://` links, its own screen picker
 and remote control while sharing your screen. Meetings, end-to-end encryption, whiteboard and recording are the same
 web app; updates to the site arrive without a new package.
+
+### New: automatic updates
+
+From 1.1.0 the app updates itself: it checks for a new version 30 seconds after start and then every 6 hours,
+downloads it in the background and installs it when you quit (or right away via “Jetzt neu starten” in the
+notification or the tray menu – during a meeting it asks first). Tray menu: “Nach Updates suchen…” (check for updates)
+and “Automatisch aktualisieren” (automatic updates, can be turned off). Only GitHub (this release) is contacted, without
+any identifier.
+
+- **If you have 1.0.0, install 1.1.0 once manually** – 1.0.0 has no updater yet. From then on it is automatic.
+- **Windows:** applies to the installer (`.exe`); the zip version only tells you that a new version is available.
+- **macOS:** Agora only updates itself when it lives in the **Applications** folder (not started directly from the
+  DMG) and may be replaced there – otherwise you get a notice with a link here. After an update macOS may ask again for
+  camera, microphone and Accessibility (the ad-hoc signature changes with every version).
+- **Linux:** the AppImage updates itself (tip: rename it to `Agora.AppImage` to keep the name); the deb package only
+  tells you that a new version is available.
 
 ### Download
 
@@ -86,11 +116,10 @@ Developer account), so the system warns on first start:
 - **Linux:** make the AppImage executable (`chmod +x Agora-*.AppImage`) or install the deb
   (`sudo apt install ./Agora-*.deb`).
 
-No auto-update: new versions are published here.
-
 ### Checksums
 
-`SHA256SUMS` (also below) lists the SHA-256 of every file. Verify:
+`SHA256SUMS` (also below) lists the SHA-256 of every package (`latest*.yml` and `*.blockmap` are data for the updater
+and carry the SHA-512 of the packages themselves). Verify:
 Linux `sha256sum -c --ignore-missing SHA256SUMS` · macOS `shasum -a 256 Agora-{{VERSION}}-mac-arm64.dmg` ·
 Windows (PowerShell) `Get-FileHash .\Agora-{{VERSION}}-win.exe` – and compare with the line in `SHA256SUMS`.
 

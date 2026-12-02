@@ -68,8 +68,9 @@ Videokonferenzen direkt im Browser, ohne Installation. Selbst gehostet, im slxt-
 - **Browser:** Chrome/Edge, Firefox und Safari; automatisch geprüft mit Chromium, Firefox und WebKit – Ergebnis je
   Funktion und was nur von Hand geht (iOS, echte Kamera, Safari-E2EE): [`docs/BROWSER.md`](docs/BROWSER.md).
 - **Desktop-App** (`desktop/`, Electron): lädt Agora (Adresse einstellbar), systemweite Tastenkürzel für Mikro, Kamera und
-  Hand (einstellbar), Tray, Deep Links `agora://r/<code>`, eigene Bildschirmauswahl, strikte Navigation und Rechte, kein
-  Auto-Update. **Fernsteuerung:** Wer in der Desktop-App den ganzen Bildschirm teilt, kann anderen die Steuerung geben –
+  Hand (einstellbar), Tray, Deep Links `agora://r/<code>`, eigene Bildschirmauswahl, strikte Navigation und Rechte,
+  automatische Updates ab 1.1.0 (nur über GitHub, ohne Kennung, abschaltbar; macOS mit eigenem Updater wegen der
+  ad-hoc-Signatur). **Fernsteuerung:** Wer in der Desktop-App den ganzen Bildschirm teilt, kann anderen die Steuerung geben –
   „Steuerung anfragen“ im Kachelmenü, Zustimmung nur im Dialog der App, roter Rahmen + Banner, Ende per Kürzel
   (Strg/Cmd+Alt+X), Tray oder Ende der Freigabe; Eingaben (Maus, Rad, Tasten) gehen über den LiveKit-Datenkanal (in E2EE
   verschlüsselt) und werden nur von der freigegebenen Person angenommen (`@jitsi/robotjs`, unter Linux auch `xdotool`). Pakete für Linux/Windows/macOS (ohne Zertifikat; macOS ad-hoc signiert) als GitHub-Release per Tag `desktop-v*`: [`docs/DESKTOP.md`](docs/DESKTOP.md).

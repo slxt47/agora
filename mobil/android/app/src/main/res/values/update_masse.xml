@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- agora: Seitenrand des Update-Hinweises (Tablets: values-w600dp) -->
+    <dimen name="update_rand">28dp</dimen>
+</resources>

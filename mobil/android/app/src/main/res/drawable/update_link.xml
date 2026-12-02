@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- agora: Link „Release-Seite“ – Fläche nur beim Antippen bzw. Fokus sichtbar -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#33A993FF">
+    <item>
+        <selector>
+            <item android:state_focused="true">
+                <shape android:shape="rectangle">
+                    <corners android:radius="12dp" />
+                    <stroke android:width="2dp" android:color="@color/update_akzent" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="12dp" />
+                    <solid android:color="#00000000" />
+                </shape>
+            </item>
+        </selector>
+    </item>
+</ripple>

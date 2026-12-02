@@ -57,8 +57,8 @@ android {
         applicationId "dev.slxt.agora.twa"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 10000   // agora: = Major·10000 + Minor·100 + Patch aus versionName (prüft der Workflow)
-        versionName "1.0.0"
+        versionCode 10100   // agora: = Major·10000 + Minor·100 + Patch aus versionName (prüft der Workflow)
+        versionName "1.1.0"
 
         // The name for the application
         resValue "string", "appName", twaManifest.name
@@ -226,4 +226,7 @@ dependencies {
     
         implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.7.4'
     
+    // agora: Unit-Tests des Selbst-Updates (app/src/test/); org.json echt statt der Android-Attrappe
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20260814'
 }

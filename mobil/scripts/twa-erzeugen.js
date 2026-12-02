@@ -1,5 +1,6 @@
 // Android-Projekt (Trusted Web Activity) mit Bubblewrap erzeugen: mobil/android/ aus web/public/manifest.webmanifest.
-// Ohne Android-SDK/JDK – nur die Projektdateien (Gradle). Gebaut wird in GitHub Actions (.github/workflows/android.yml).
+// Ohne Android-SDK/JDK – nur die Projektdateien (Gradle). Gebaut wird in GitHub Actions (.github/workflows/android.yml)
+// oder lokal mit mobil/scripts/lokal-bauen.sh. Das Selbst-Update (update/) übernimmt das Skript aus dem bisherigen Projekt.
 // Aufruf: sh mobil/scripts/twa-erzeugen.sh  (Docker; Symbole holt das Skript von ICONS_VON, z. B. einer Testinstanz)
 'use strict';
 const fs = require('node:fs');
@@ -63,6 +64,76 @@ function gradleAnpassen(datei) {
   fs.writeFileSync(datei, s);
 }
 
+// agora: Selbst-Update (docs/MOBIL.md, „Auto-Update“). Eigene Dateien übernimmt das Skript aus dem bisherigen
+// mobil/android/ (Quelltext update/, Tests, Layout, Texte, Farben); die von Bubblewrap erzeugten Dateien passt es an
+// vier Stellen an: LauncherActivity erbt von UpdateStart, Manifest (Rechte + Activity + Job), Testabhängigkeiten.
+const BISHER = path.join(__dirname, '..', 'android');
+const EIGENE = [
+  'app/src/main/java/dev/slxt/agora/twa/update',
+  'app/src/test',
+  'app/src/main/res/layout/activity_update.xml',
+  'app/src/main/res/color/update_knopf_primaer_text.xml',
+  'app/src/main/res/drawable/update_knopf_primaer.xml',
+  'app/src/main/res/drawable/update_knopf_zweit.xml',
+  'app/src/main/res/drawable/update_link.xml',
+  'app/src/main/res/values/update_farben.xml',
+  'app/src/main/res/values/update_masse.xml',
+  'app/src/main/res/values/update_stil.xml',
+  'app/src/main/res/values/update_strings.xml',
+  'app/src/main/res/values-en/update_strings.xml',
+  'app/src/main/res/values-w600dp/update_masse.xml',
+];
+const UPDATE_RECHTE = `
+    <!-- agora: Selbst-Update (update/, docs/MOBIL.md „Auto-Update“): GitHub-Releases abfragen und die APK laden
+         (INTERNET), WLAN erkennen und Job mit Netz-Bedingung (ACCESS_NETWORK_STATE), Update installieren
+         (REQUEST_INSTALL_PACKAGES – die Person erlaubt es einmal unter „Unbekannte Apps installieren“). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+`;
+const UPDATE_TEILE = `        <!-- agora: Selbst-Update – Hinweis vor dem Start und Hintergrund-Prüfung (update/) -->
+        <activity android:name=".update.UpdateActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Agora.Update"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density" />
+
+        <service android:name=".update.UpdateDienst"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+`;
+const UPDATE_TESTS = `    // agora: Unit-Tests des Selbst-Updates (app/src/test/); org.json echt statt der Android-Attrappe
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20260814'
+`;
+
+function einmal(s, alt, neu, datei) {
+  if (s.split(alt).length !== 2) throw new Error(`${datei}: Stelle für das Selbst-Update nicht gefunden (Bubblewrap-Vorlage geändert?)`);
+  return s.replace(alt, () => neu);
+}
+
+function updateEinsetzen(ziel) {
+  for (const teil of EIGENE) {
+    const von = path.join(BISHER, teil);
+    if (!fs.existsSync(von)) throw new Error(`${von} fehlt – Selbst-Update-Dateien aus git wiederherstellen`);
+    fs.cpSync(von, path.join(ziel, teil), { recursive: true });
+  }
+  const pkg = PAKET.replace(/\./g, '/');
+  const launcher = path.join(ziel, 'app/src/main/java', pkg, 'LauncherActivity.java');
+  fs.writeFileSync(launcher, einmal(fs.readFileSync(launcher, 'utf8'),
+    '        extends com.google.androidbrowserhelper.trusted.LauncherActivity {',
+    '        extends dev.slxt.agora.twa.update.UpdateStart {   // agora: Update-Hinweis vor dem Start (update/)', launcher));
+  const mf = path.join(ziel, 'app/src/main/AndroidManifest.xml');
+  let m = fs.readFileSync(mf, 'utf8');
+  m = einmal(m, `    package="${PAKET}">\n`, `    package="${PAKET}">\n${UPDATE_RECHTE}`, mf);
+  m = einmal(m, '    </application>', `${UPDATE_TEILE}    </application>`, mf);
+  fs.writeFileSync(mf, m);
+  const gradle = path.join(ziel, 'app', 'build.gradle');
+  fs.writeFileSync(gradle, einmal(fs.readFileSync(gradle, 'utf8'),
+    "        implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.7.4'\n    \n}",
+    `        implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.7.4'\n    \n${UPDATE_TESTS}}`, gradle));
+}
+
 function manifest(iconBasis) {
   const m = new TwaManifest({
     packageId: PAKET,
@@ -105,6 +176,8 @@ function manifest(iconBasis) {
   const log = new ConsoleLog('twa');
   await new TwaGenerator().createTwaProject(ZIEL, manifest(ICONS_VON), log);
   gradleAnpassen(path.join(ZIEL, 'app', 'build.gradle'));
+  if (path.resolve(ZIEL) !== path.resolve(BISHER)) updateEinsetzen(ZIEL);
+  else console.warn('Ziel ist mobil/android selbst – Selbst-Update nicht eingesetzt (twa-erzeugen.sh benutzen)');
   // twa-manifest.json mit den öffentlichen Adressen (für spätere `bubblewrap update`)
   await manifest(`https://${HOST}`).saveToFile(path.join(ZIEL, 'twa-manifest.json'));
   console.log('fertig:', ZIEL);

@@ -43,9 +43,11 @@ GitHub-Releases. Code: `mobil/android/app/src/main/java/dev/slxt/agora/twa/updat
   enthält. versionCode = X·10000 + Y·100 + Z (wie unten unter „Versionen“).
 - **Wann:** ein Hintergrund-Job (JobScheduler) etwa alle 12 h, nur mit Netz und nicht bei niedrigem Akku; außerdem beim
   App-Start, wenn die letzte Prüfung älter als 12 h ist (im Hintergrund, der Start wartet nie). Nach einem Fehler oder
-  Rate-Limit (60 Anfragen/h je IP) frühestens nach 1 h wieder, still. Mit `ETag`: unveränderte Antworten (304) zählen
-  nicht zum Limit. Im WLAN (ungemessenes Netz) lädt der Job die neue APK schon vor und prüft sie. Der Job wird bei jedem
-  App-Start geplant; nach einem Neustart des Geräts erst wieder nach dem nächsten Start (ohne `RECEIVE_BOOT_COMPLETED`).
+  Rate-Limit (60 Anfragen/h je IP) frühestens nach 1 h wieder, still. Mit `ETag`: ist nichts neu, antwortet GitHub nur
+  mit 304 statt der ~40 KB Liste (zählt ohne Anmeldung trotzdem zum Limit – bei ~2 Abfragen je Gerät und Tag egal,
+  auch viele Geräte hinter einer IP bleiben meist darunter). Im WLAN (ungemessenes Netz) lädt der Job die neue APK
+  schon vor und prüft sie. Der Job wird bei jedem App-Start geplant; nach einem Neustart des Geräts erst wieder nach dem
+  nächsten Start (ohne `RECEIVE_BOOT_COMPLETED`).
 - **Hinweis:** Ist eine neuere Version bekannt, erscheint beim nächsten Start über das App-Symbol **vor** der TWA ein
   Bildschirm in den App-Farben: „Agora X.Y.Z ist da“, kurzer Text, **Jetzt aktualisieren**, **Später** (blendet diese
   Version 24 h aus; Zurück wirkt wie Später) und der Link zur Release-Seite (Notizen). Links (Einladungen) und die

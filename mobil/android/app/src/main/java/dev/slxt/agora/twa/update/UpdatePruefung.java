@@ -12,7 +12,8 @@ import javax.net.ssl.HttpsURLConnection;
 /**
  * agora: Fragt die GitHub-API nach dem neuesten Android-Release (ohne Anmeldung, ohne Kennungen) und merkt sich das
  * Ergebnis in {@link UpdateSpeicher}. Fehler, Rate-Limit (60 Anfragen/h je IP) und Funklöcher bleiben still – dann wird
- * frühestens nach einer Stunde wieder gefragt. Mit ETag: unveränderte Antworten (304) zählen nicht zum Limit.
+ * frühestens nach einer Stunde wieder gefragt. Mit ETag: ist nichts neu, kommt nur „304“ ohne die ~40 KB Liste (zählt
+ * ohne Anmeldung trotzdem zum Limit – bei ~2 Abfragen am Tag je Gerät kein Problem).
  */
 public final class UpdatePruefung {
     private UpdatePruefung() {}

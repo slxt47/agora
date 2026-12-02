@@ -186,7 +186,8 @@ digest() { sed -n "s/^asset $1 sha256:\([0-9a-f]*\) .*/\1/p" "$T/release.txt" | 
 # Auf den Workflow-Lauf des Tags warten, falls er noch läuft
 warten() {
   lauf=$(gh run list --repo "$REPO" --workflow android.yml --branch "$TAG" --limit 1 \
-         --json databaseId,status,conclusion,url --jq '.[0] | "\(.databaseId) \(.status) \(.conclusion) \(.url)"' 2>/dev/null || true)
+         --json databaseId,status,conclusion,url --jq '.[0] // empty | "\(.databaseId) \(.status) \(.conclusion) \(.url)"' \
+         2>/dev/null || true)
   [ -n "$lauf" ] || fehler "Kein Release $TAG und kein Workflow-Lauf – Tag gepusht? (git push github $TAG)"
   set -- $lauf
   if [ "$2" != completed ]; then

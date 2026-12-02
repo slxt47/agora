@@ -4,7 +4,7 @@
 daten/
 node_modules/
 web/dist/
-web/public/icons/
+# web/public/icons/ liegt seit 02.12.2026 im Repo (scripts/icons.sh rendert, Build prüft nur)
 __pycache__/
 .pytest_cache/
 livekit.env

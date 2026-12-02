@@ -2,6 +2,10 @@
 
 ## 1.0.0 – noch nicht veröffentlicht
 
+- **Logo in der slxt-Icon-Familie** (02.12.2026): Favicon, apple-touch-icon, Manifest-Icons, Kopf-Logo und
+  Warte-Symbol zeigen das Familien-Zeichen (Nachtquadrat, Komet, weiße Kamera, Farbpunkt) statt des blauen
+  Quadrats. Icons liegen im Repo, `sh web/scripts/icons.sh` rendert sie neu (siehe docs/OBERFLAECHE.md). Desktop-
+  und Android-App folgen mit dem nächsten App-Release.
 - **Lizenz: ab dieser Version Elastic License 2.0** (vorher MIT). Alles bis einschließlich Commit `4359ee4` auf `main`
   (1. Dezember 2026) bleibt unter der MIT-Lizenz. Erlaubt: selbst hosten und für eigene Zwecke anpassen. Nicht erlaubt:
   als Dienst für Dritte anbieten, die Lizenzprüfung entfernen oder umgehen.

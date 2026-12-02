@@ -14,6 +14,21 @@ oder -Stile, keine fremden Schriften).
 | `web/src/bewegung.js` | Auftauchen beim Scrollen |
 | `web/src/ausklapp.js` | Aufklapp-Menü (Menu Button): `ausklappMenue()`, `menuePunkt()`, `mehrKnopf()` |
 
+### Logo und App-Icons (seit 02.12.2026 slxt-Icon-Familie)
+
+Agora nutzt das Zeichen der **slxt-Icon-Familie** (Nachtquadrat mit Verlauf, Komet oben links, weiße Kamera mit
+Sprechblasen-Spitze und violettem Punkt, Schatten, Farbpunkt unten rechts) – dasselbe wie die Dashboard-Kachel.
+Quelle: `web/scripts/icon.svg` = Kopie von `~/startseite/web/icons/marken/slxt-agora.svg`.
+
+- Favicon, apple-touch-icon und Manifest-Icons (auch maskierbar) liegen fertig in `web/public/icons/` im Repo.
+  Neu rendern nach einer Logo-Änderung: `sh web/scripts/icons.sh` (Chromium aus `agora-playwright:1.64.1`, ohne Netz,
+  `web/scripts/favicons.py` = Kopie von `~/bin/marken/favicons.py`). Der Build (`node scripts/icons.mjs`) prüft nur,
+  dass alle Dateien da sind, die Größen stimmen und das maskierbare Icon in der Safe Zone liegt.
+- Das Kopf-Logo (`.marke svg`) und das Warte-Symbol im Raum (`#ag-logo`) sind dasselbe Zeichen inline, mit
+  eigenen IDs (`ag-m…`, `ag-l…`), damit sich Verläufe nicht mit anderen SVGs der Seite stören.
+- Die **Apps** (Desktop `desktop/src/icon.png`, Android über `twa-manifest.json` → `/icons/icon-512.png` bzw.
+  `icon-maskable-512.png`) bekommen das neue Zeichen erst mit dem nächsten App-Release.
+
 ## Tokens
 
 - Farben: `--text`, `--sec` (Zweittext), `--accent`, `--on-accent`, `--card` (Glas), `--card-solid`, `--tile`,

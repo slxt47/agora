@@ -173,8 +173,8 @@ von Google). Nie eine Version zweimal mit verschiedenen APKs veröffentlichen �
 
 **Lokal bauen** (auch auf dem aarch64-Server): `sh mobil/scripts/lokal-bauen.sh` führt in Docker (JDK 17, Container
 höchstens 3 GB, Gradle ohne Daemon mit 2 Workern) `testDebugUnitTest assembleDebug assembleRelease` aus, andere
-Aufgaben als Argumente. SDK (cmdline-tools 19.0 – die letzte reine Java-Version –, Plattform 36, Build-Tools 36/35),
-Gradle und aapt2 liegen in `~/.cache/agora-android/`, Downloads gegen Googles Prüfsummen geprüft. Googles `aapt2` gibt
+Aufgaben als Argumente. SDK (cmdline-tools 19.0, reines Java – 23.0 läuft auf arm64 nicht –, Plattform 36,
+Build-Tools 36/35), Gradle und aapt2 liegen in `~/.cache/agora-android/`, Downloads gegen Googles Prüfsummen geprüft. Googles `aapt2` gibt
 es für Linux nur als x86_64: auf aarch64 läuft es **im Container** über `qemu-user` mit x86_64-Bibliotheken
 (`android.aapt2FromMavenOverride`) – am Host wird nichts eingerichtet (kein binfmt). Ein Lauf dauert ~1–2 min.
 

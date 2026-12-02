@@ -14,7 +14,7 @@ cd "$(dirname "$0")/../android"
 CACHE=${AGORA_ANDROID_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/agora-android}
 JDK=eclipse-temurin:17.0.21_9-jdk@sha256:fbe9d94debbe24e529acfe235b98f065edea050a2dc00129b7d86261ce3248c8
 BILD=agora-android-bau:lokal
-# cmdline-tools 19.0 (die letzte reine Java-Version; ab 23.0 ist sdkmanager ein x86_64-Programm)
+# cmdline-tools 19.0 (reines Java; in 23.0 ruft sdkmanager ein x86_64-Programm auf, das auf arm64 nicht läuft)
 CLT=commandlinetools-linux-13114758_latest.zip
 CLT_SHA1=5fdcc763663eefb86a5b8879697aa6088b041e70
 CLT_SHA256=7ec965280a073311c339e571cd5de778b9975026cfcbe79f2b1cdcb1e15317ee

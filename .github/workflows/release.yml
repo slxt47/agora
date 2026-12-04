@@ -14,7 +14,7 @@ jobs:
   bauen:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Version prüfen (Tag == VERSION)
         id: version
         run: |
@@ -26,12 +26,12 @@ jobs:
           echo "version=$datei" >> "$GITHUB_OUTPUT"
       - name: API-Tests
         run: docker build --target test -t agora:test . && docker run --rm agora:test
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}' }
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository_owner }}/agora
           tags: |
@@ -42,7 +42,7 @@ jobs:
             org.opencontainers.image.description=Videokonferenzen mit eigenem LiveKit – selbst installierbar (agora.slxt.org)
             org.opencontainers.image.licenses=Elastic-2.0
             org.opencontainers.image.version=${{ steps.version.outputs.version }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           target: laufzeit

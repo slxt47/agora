@@ -28,10 +28,10 @@ jobs:
     defaults:
       run: { working-directory: mobil/android }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: '17' }
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with: { packages: 'platforms;android-36 build-tools;36.0.0' }
       - name: Version prüfen (versionCode aus versionName, Tag == versionName)
         id: version
@@ -49,7 +49,7 @@ jobs:
           echo "name=$ver" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
       - name: Gradle-Wrapper prüfen
-        uses: gradle/actions/wrapper-validation@v4
+        uses: gradle/actions/wrapper-validation@v6
       - name: Unit-Tests und Debug-APK
         run: chmod +x gradlew && ./gradlew --no-daemon testDebugUnitTest assembleDebug
       - name: Testbericht
@@ -71,7 +71,7 @@ jobs:
           echo "$fp" | grep -Eq '^([0-9A-F]{2}:){31}[0-9A-F]{2}$' || { echo "::error::Fingerabdruck des Debug-APK nicht lesbar"; exit 1; }
           echo "sha256=$fp" >> "$GITHUB_OUTPUT"
           echo "Debug-APK: SHA-256 des Debug-Zertifikats \`$fp\`" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: agora-android-debug
           path: mobil/android/app/build/outputs/apk/debug/*.apk
@@ -109,7 +109,7 @@ jobs:
           sha="$(sha256sum "$apk" | cut -d' ' -f1)"
           echo "sha256=$sha" >> "$GITHUB_OUTPUT"
           echo "Unsigniertes Release-APK (zipalign ok): SHA-256 \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.signatur.outputs.da != '1'
         with:
           name: agora-android-release-unsigned-${{ steps.version.outputs.name }}
@@ -197,7 +197,7 @@ jobs:
             echo
             echo "Artefakt **agora-android-release-$VER**: \`app-release.aab\` (Play Console) und \`app-release.apk\` (direkt installierbar)."
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.signatur.outputs.da == '1'
         with:
           name: agora-android-release-${{ steps.version.outputs.name }}
@@ -224,20 +224,20 @@ jobs:
       VER: ${{ needs.apk.outputs.version }}
       SIGNIERT: ${{ needs.apk.outputs.signiert }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: |
             mobil/RELEASE-NOTES.md
           sparse-checkout-cone-mode: false
       - name: Signiertes APK laden
         if: needs.apk.outputs.signiert == '1'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: agora-android-release-${{ needs.apk.outputs.version }}
           path: geladen
       - name: Unsigniertes APK laden (wird auf dem Server signiert)
         if: needs.apk.outputs.signiert != '1'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: agora-android-release-unsigned-${{ needs.apk.outputs.version }}
           path: geladen

@@ -7,14 +7,14 @@
   "license": "Elastic-2.0",
   "author": "Florian Neubauer",
   "dependencies": {
-    "@livekit/track-processors": "0.8.3",
-    "@sapphi-red/web-noise-suppressor": "0.4.1",
+    "@livekit/track-processors": "0.9.0",
+    "@sapphi-red/web-noise-suppressor": "0.4.2",
     "hls.js": "1.7.4",
-    "livekit-client": "2.25.0",
-    "qrcode-generator": "1.4.4"
+    "livekit-client": "2.26.2",
+    "qrcode-generator": "2.0.4"
   },
   "devDependencies": {
-    "vite": "8.3.8"
+    "vite": "8.4.1"
   },
   "scripts": {
     "build": "node scripts/icons.mjs && node scripts/hintergruende.mjs && node scripts/mediapipe.mjs && node scripts/rnnoise.mjs && vite build",
